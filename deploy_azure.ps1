@@ -5,7 +5,8 @@ param(
     [string]$AppName = "chaupaal-praveen",
     [string]$ResourceGroup = "chaupaal-rg",
     [string]$Location = "centralindia",
-    [string]$Sku = "F1"
+    [string]$Sku = "F1",
+    [string]$Tenant = ""          # pass your directory (tenant) id if login needs MFA for it
 )
 # az prints warnings on stderr; Windows PowerShell would treat them as errors with 'Stop',
 # so we keep 'Continue' and check $LASTEXITCODE after every important step instead.
@@ -23,8 +24,10 @@ Step "1/5 Azure login"
 az account show --output none 2>$null
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Browser mein Azure login khulega, apne account se sign in kijiye..." -ForegroundColor Yellow
-    az login --output none
+    if ($Tenant) { az login --tenant $Tenant --output none } else { az login --output none }
     if ($LASTEXITCODE -ne 0) { Fail "Azure login nahi hua." }
+    az account show --output none 2>$null
+    if ($LASTEXITCODE -ne 0) { Fail "Login hua par koi Azure subscription nahi mili." }
 }
 $sub = az account show --query name --output tsv
 Write-Host "Subscription: $sub"
