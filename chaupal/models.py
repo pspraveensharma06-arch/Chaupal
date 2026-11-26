@@ -4,15 +4,20 @@ from django.urls import reverse
 
 
 class Room(models.Model):
-    """A chaupal: a city's adda, a topic's adda, or one question's baithak."""
+    """A chaupal: a city's adda, a famous place / mohalla / gaon inside a city,
+    a topic's adda, or one question's baithak."""
 
-    CITY, TOPIC, POLL = "city", "topic", "poll"
-    KINDS = [(CITY, "Shehar ki chaupal"), (TOPIC, "Topic ki chaupal"), (POLL, "Sawaal ki baithak")]
+    CITY, PLACE, TOPIC, POLL = "city", "place", "topic", "poll"
+    KINDS = [(CITY, "Shehar ki chaupal"), (PLACE, "Jagah ki chaupal"), (TOPIC, "Topic ki chaupal"),
+             (POLL, "Sawaal ki baithak")]
 
-    slug = models.SlugField(max_length=80, unique=True)
+    slug = models.SlugField(max_length=120, unique=True)
     name = models.CharField(max_length=120)
     kind = models.CharField(max_length=10, choices=KINDS)
-    city = models.CharField(max_length=60, blank=True)
+    city = models.CharField(max_length=60, blank=True, db_index=True)
+    place = models.CharField("Jagah", max_length=60, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+", help_text="Kisi user ne jodi ho to")
     topic = models.ForeignKey("polls.Topic", null=True, blank=True, on_delete=models.CASCADE, related_name="rooms")
     poll = models.OneToOneField("polls.Poll", null=True, blank=True, on_delete=models.CASCADE, related_name="room")
     mudda = models.CharField("Aaj ka mudda", max_length=200, blank=True,
@@ -32,7 +37,19 @@ class Room(models.Model):
 
     @property
     def emoji(self):
-        return {"city": "☕", "topic": "🗣️", "poll": "🔥"}[self.kind]
+        return {"city": "☕", "place": "📍", "topic": "🗣️", "poll": "🔥"}[self.kind]
+
+
+class Member(models.Model):
+    """User ne is chaupal ko 'joda' hai: shows up in 'Meri chaupalein'."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="chaupal_memberships")
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="members")
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-joined_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "room"], name="join_room_once")]
 
 
 class Message(models.Model):

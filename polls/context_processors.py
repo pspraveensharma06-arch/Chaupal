@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from accounts.gamification import PRIZE_MIN_VOTES, PRIZES, award_time, level_for, points_for, trending_race, weekly_leaders
 from accounts.models import Chitthi, Reward
+from chaupal.services import city_chaupals
 from comments.models import QUICK_REPLIES, REACTIONS, STICKERS
 from moderation.models import REASONS
 
@@ -31,6 +32,7 @@ def sidebar(request):
             "side_leaders": weekly_leaders(),
             "race": trending_race(),
             "race_ends": award_time(),
+            "side_chaupals": city_chaupals(),
         }
         cache.set("sidebar", data, 60)
     ctx = {**data, "report_reasons": REASONS, "reaction_choices": REACTIONS,

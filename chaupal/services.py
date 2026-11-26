@@ -10,9 +10,10 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.text import slugify
 
-from accounts.models import User
+from accounts.models import CITIES, User
 
-from .models import Chai, HaathVote, Message, Room
+from .models import Chai, HaathVote, Member, Message, Room
+from .places import famous_for
 
 PRESENCE_TTL = 90  # seconds without a heartbeat before someone "uth gaya"
 
@@ -24,10 +25,86 @@ class ChaupalError(Exception):
 # ---------- rooms ----------
 
 def city_room(city):
+    city = clean_city(city)
     slug = f"shehar-{slugify(city)}"
     room, _ = Room.objects.get_or_create(slug=slug, defaults={
         "name": f"{city} ki Chaupal", "kind": Room.CITY, "city": city})
     return room
+
+
+def clean_city(city):
+    """Match a known city's spelling, else Title Case."""
+    city = " ".join((city or "").split())[:60]
+    for known in CITIES:
+        if known.lower() == city.lower():
+            return known
+    return city.title()
+
+
+def place_room(city, place, created_by=None):
+    """Chaupal for a famous spot / mohalla / gaon inside a city."""
+    city, place = clean_city(city), " ".join((place or "").split())[:60]
+    slug = f"jagah-{slugify(city)}-{slugify(place)}"[:120]
+    room, _ = Room.objects.get_or_create(slug=slug, defaults={
+        "name": f"{place} ki Chaupal", "kind": Room.PLACE, "city": city, "place": place,
+        "created_by": created_by})
+    return room
+
+
+def city_panel(city):
+    """Everything to pick from in one city: its main chaupal, the famous places (created on
+    first view) and places people added. Each room gets .present and .member_count."""
+    city = clean_city(city)
+    main = city_room(city)
+    for p in famous_for(city):
+        place_room(city, p)
+    places = list(Room.objects.filter(kind=Room.PLACE, city__iexact=city)
+                  .annotate(member_count=Count("members")).order_by("-last_active", "name"))
+    famous = {p.lower() for p in famous_for(city)}
+    for r in places:
+        r.present = len(present_ids(r.id))
+        r.is_famous = r.place.lower() in famous
+    places.sort(key=lambda r: (-r.present, not r.is_famous, -(r.last_active.timestamp() if r.last_active else 0)))
+    main.present = len(present_ids(main.id))
+    main.member_count = main.members.count()
+    return {"city": city, "main": main, "places": places}
+
+
+# ---------- joining ("Meri chaupalein") ----------
+
+def join_room(user, room):
+    Member.objects.get_or_create(user=user, room=room)
+
+
+def leave_room(user, room):
+    Member.objects.filter(user=user, room=room).delete()
+
+
+def is_member(user, room):
+    return user.is_authenticated and Member.objects.filter(user=user, room=room).exists()
+
+
+def my_rooms(user):
+    """Joined chaupals, plus the user's own city chaupal at the top."""
+    if not user.is_authenticated:
+        return []
+    rooms = [m.room for m in Member.objects.filter(user=user).select_related("room")]
+    if user.city:
+        home = city_room(user.city)
+        rooms = [home] + [r for r in rooms if r.pk != home.pk]
+    for r in rooms:
+        r.present = len(present_ids(r.id))
+    return rooms
+
+
+def city_chaupals(limit=5):
+    """Sidebar 'Shehar ki chaupal': city rooms with the most people right now / recently."""
+    rooms = list(Room.objects.filter(kind__in=[Room.CITY, Room.PLACE])
+                 .annotate(member_count=Count("members")).order_by("-last_active")[:30])
+    for r in rooms:
+        r.present = len(present_ids(r.id))
+    rooms.sort(key=lambda r: (-r.present, -(r.last_active.timestamp() if r.last_active else 0), -r.member_count))
+    return rooms[:limit]
 
 
 def topic_room(topic):
@@ -139,6 +216,7 @@ def post(room, user, kind=Message.TEXT, text="", options=None, voice=None, secon
     m = Message.objects.create(room=room, author=user, kind=kind, text=text, options=options or [],
                                voice=voice or "", voice_seconds=seconds)
     Room.objects.filter(pk=room.pk).update(last_active=timezone.now())
+    join_room(user, room)  # speaking in a chaupal means you're part of it
     broadcast_message(m)
     return m
 

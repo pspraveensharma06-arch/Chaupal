@@ -17,21 +17,64 @@ QUICK = ["Sahi baat hai bhai", "Arey nahi yaar", "Ek chai aur ho jaye ☕", "Mud
 
 
 def home(request):
-    my_room = services.city_room(request.user.city) if request.user.is_authenticated and request.user.city else None
     topics = [services.topic_room(t) for t in Topic.objects.all()]
     for r in topics:
         r.present = len(services.present_ids(r.id))
+    pick = request.GET.get("shehar") or (request.user.city if request.user.is_authenticated else "") or "Lucknow"
     return render(request, "chaupal/home.html", {
-        "my_room": my_room,
-        "my_present": len(services.present_ids(my_room.id)) if my_room else 0,
+        "mine": services.my_rooms(request.user),
+        "panel": services.city_panel(pick),
         "live": services.live_rooms(),
         "topic_rooms": topics,
         "cities": CITIES,
     })
 
 
+def pick_city(request):
+    """HTMX: 'Kis shehar ki chaupal?' -> that city's main chaupal + famous places."""
+    city = services.clean_city(request.GET.get("shehar", ""))
+    if len(city) < 2:
+        return HttpResponseBadRequest("Shehar ka naam likhiye")
+    return render(request, "chaupal/_city_panel.html", {"panel": services.city_panel(city)})
+
+
+@login_required
+@require_POST
+@ratelimit(key="user", rate="5/d", method="POST", block=False)
+def add_place(request, city):
+    """Apni jagah jodo: a mohalla, market or gaon that isn't in the list yet."""
+    place = _clean(request.POST.get("place"), 60)
+    error = None
+    if getattr(request, "limited", False):
+        error = "Aaj ke liye kaafi jagah jod li. Kal phir koshish karein."
+    elif len(place) < 3:
+        error = "Jagah ka naam thoda poora likhiye."
+    elif contains_profanity(place):
+        error = "Bhasha saaf rakhein."
+    if error:
+        panel = services.city_panel(city)
+        return render(request, "chaupal/_city_panel.html", {"panel": panel, "place_error": error})
+    r = services.place_room(city, place, created_by=request.user)
+    services.join_room(request.user, r)
+    response = HttpResponse()
+    response["HX-Redirect"] = r.get_absolute_url()
+    return response
+
+
+@login_required
+@require_POST
+def join_toggle(request, slug):
+    r = get_object_or_404(Room, slug=slug)
+    if services.is_member(request.user, r):
+        services.leave_room(request.user, r)
+    else:
+        services.join_room(request.user, r)
+    return render(request, "chaupal/_join_btn.html", {
+        "room": r, "joined": services.is_member(request.user, r), "member_count": r.members.count()})
+
+
 def go_city(request, city):
-    return redirect(services.city_room(city.strip().title()))
+    return redirect(services.city_room(city))
 
 
 def go_poll(request, pk):
@@ -53,6 +96,11 @@ def room(request, slug):
         "mudda_poll": mudda_poll,
         "sarpanch": services.sarpanch(r),
         "quick": QUICK,
+        "joined": services.is_member(request.user, r),
+        "member_count": r.members.count(),
+        "nearby": list(Room.objects.filter(kind=Room.PLACE, city__iexact=r.city).exclude(pk=r.pk)[:6])
+        if r.city else [],
+        "city_main": services.city_room(r.city) if r.kind == Room.PLACE else None,
     })
 
 

@@ -1,0 +1,47 @@
+{% load raay %}<div id="city-panel" class="space-y-3">
+  {# the city's main chaupal #}
+  <a href="{{ panel.main.get_absolute_url }}" class="block rounded-[20px] bg-night text-white p-5 hover:opacity-[.97]">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <div class="kicker text-orange-200">Poore shehar ki chaupal</div>
+        <p class="mt-1 font-display text-2xl font-bold">☕ {{ panel.main.name }}</p>
+        <p class="mt-1 text-sm text-orange-100">
+          {% if panel.main.present %}<span class="live-dot mr-1.5"></span>{{ panel.main.present }} log abhi baithe hain · {% endif %}{{ panel.main.member_count }} sadasya
+        </p>
+      </div>
+      <span class="btn btn-primary rounded-full shrink-0">Baitho {% icon 'chevron' 16 %}</span>
+    </div>
+  </a>
+
+  {# famous places + places people added #}
+  <div>
+    <h3 class="font-display font-bold">📍 {{ panel.city }} ki mashhoor jagahein</h3>
+    <p class="text-xs text-muted">Jahan aap aksar jaate hain, wahan ki chaupal mein baithiye</p>
+    <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
+      {% for r in panel.places %}
+        <a href="{{ r.get_absolute_url }}" class="card p-3.5 hover:border-accent">
+          <span class="flex items-start gap-1.5"><span aria-hidden="true">{% if r.is_famous %}📍{% else %}🏡{% endif %}</span>
+            <span class="font-semibold leading-tight">{{ r.place }}</span></span>
+          <span class="mt-1 block text-[11px] {% if r.present %}text-live font-semibold{% else %}text-muted{% endif %}">
+            {% if r.present %}{{ r.present }} baithe hain{% elif r.member_count %}{{ r.member_count }} sadasya{% else %}Pehle aap baithiye{% endif %}
+          </span>
+        </a>
+      {% empty %}
+        <p class="col-span-full text-sm text-muted">Abhi yahan koi jagah nahi judi. Neeche apni jagah jodiye!</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# add your own mohalla / gaon #}
+  {% if user.is_authenticated %}
+    <form hx-post="{% url 'chaupal_add_place' panel.city %}" hx-target="#city-panel" hx-swap="outerHTML"
+          class="rounded-2xl border-2 border-dashed border-line p-3.5">
+      <label class="label" for="new-place">🏡 Apna mohalla, bazaar ya gaon jodiye</label>
+      <div class="flex gap-2">
+        <input id="new-place" name="place" maxlength="60" required class="field" placeholder="Jaise: Indira Nagar, Bakshi Ka Talab">
+        <button class="btn btn-primary shrink-0">Jodo</button>
+      </div>
+      {% if place_error %}<p class="errorlist">{{ place_error }}</p>{% endif %}
+    </form>
+  {% endif %}
+</div>

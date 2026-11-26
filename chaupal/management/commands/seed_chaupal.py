@@ -26,6 +26,12 @@ TALK = {
         "Parali ka bahana har baar, gaadiyon ka dhuan bhi toh hai",
         "Main toh cycle se office jaane laga hoon, sach mein farak padta hai",
     ],
+    "Hazratganj": [
+        "Ganj mein shaam ko ghoomne ka maza hi alag hai",
+        "Parking ki dikkat badh gayi hai, gaadi lekar aana mushkil",
+        "Royal Cafe ki basket chaat abhi bhi best hai",
+        "Metro se aao, sabse aasaan",
+    ],
     "Cricket": [
         "Kal ka match dekha? Last over mein kya chhakka tha!",
         "Bowling abhi bhi weak hai yaar, death overs mein run lut gaye",
@@ -53,6 +59,7 @@ class Command(BaseCommand):
         rooms = {
             "Lucknow": services.city_room("Lucknow"),
             "Delhi": services.city_room("Delhi"),
+            "Hazratganj": services.place_room("Lucknow", "Hazratganj"),
         }
         cricket = Topic.objects.filter(slug="cricket").first()
         if cricket:
@@ -70,6 +77,7 @@ class Command(BaseCommand):
             msgs = []
             for line in lines:
                 m = Message.objects.create(room=room, author=random.choice(people), text=line)
+                services.join_room(m.author, room)
                 t += timedelta(minutes=random.randint(2, 6))
                 Message.objects.filter(pk=m.pk).update(created_at=t)
                 msgs.append(m)
