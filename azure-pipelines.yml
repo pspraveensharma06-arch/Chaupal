@@ -1,0 +1,70 @@
+# Chaupaal CI/CD: every push to main runs the tests, then deploys to Azure App Service (Linux).
+#
+# One-time setup (see README "Azure par deploy"):
+#   1. Azure portal: create a Web App (Linux, Python 3.12) and its app settings.
+#   2. Azure DevOps: Project settings -> Service connections -> New -> Azure Resource Manager,
+#      name it exactly as `azureServiceConnection` below.
+#   3. Pipelines -> New pipeline -> Azure Repos Git -> this repo -> "Existing YAML" -> azure-pipelines.yml.
+
+trigger:
+  branches:
+    include: [main]
+
+variables:
+  azureServiceConnection: 'chaupaal-azure'      # service connection name in Azure DevOps
+  webAppName: 'chaupaal-praveen'                # your Web App name in Azure (must match the portal)
+  pythonVersion: '3.12'
+
+stages:
+  - stage: Build
+    displayName: Test aur package
+    jobs:
+      - job: build
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: $(pythonVersion)
+            displayName: Python $(pythonVersion)
+
+          - script: |
+              python -m pip install --upgrade pip
+              pip install -r requirements.txt
+            displayName: Install requirements
+
+          - script: python -m pytest
+            displayName: Tests
+            env:
+              DEBUG: '1'
+              SECRET_KEY: 'ci-only-not-secret'
+
+          # git archive = only committed files (no .git, no local DB/media); Azure installs requirements itself
+          - script: git archive --format=zip -o $(Build.ArtifactStagingDirectory)/chaupaal.zip HEAD
+            displayName: Zip the app
+
+          - publish: $(Build.ArtifactStagingDirectory)/chaupaal.zip
+            artifact: app
+
+  - stage: Deploy
+    displayName: Azure pe deploy
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: deploy
+        environment: chaupaal-production
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureWebApp@1
+                  displayName: Deploy to $(webAppName)
+                  inputs:
+                    azureSubscription: $(azureServiceConnection)
+                    appType: webAppLinux
+                    appName: $(webAppName)
+                    package: $(Pipeline.Workspace)/app/chaupaal.zip
+                    runtimeStack: 'PYTHON|3.12'
+                    startUpCommand: 'bash startup.sh'

@@ -29,10 +29,13 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "http://localhost:8000")
 SITE_URL = (env("SITE_URL") or env("RENDER_EXTERNAL_URL") or "http://localhost:8000").rstrip("/")
-# Render sets RENDER_EXTERNAL_HOSTNAME / RENDER_EXTERNAL_URL automatically
-if env("RENDER_EXTERNAL_HOSTNAME"):
-    ALLOWED_HOSTS.append(env("RENDER_EXTERNAL_HOSTNAME"))
-    CSRF_TRUSTED_ORIGINS.append(f"https://{env('RENDER_EXTERNAL_HOSTNAME')}")
+# Hosts set these automatically: Render (RENDER_EXTERNAL_HOSTNAME), Azure App Service (WEBSITE_HOSTNAME)
+for _host in (env("RENDER_EXTERNAL_HOSTNAME"), env("WEBSITE_HOSTNAME")):
+    if _host:
+        ALLOWED_HOSTS.append(_host)
+        CSRF_TRUSTED_ORIGINS.append(f"https://{_host}")
+if not env("SITE_URL") and not env("RENDER_EXTERNAL_URL") and env("WEBSITE_HOSTNAME"):
+    SITE_URL = f"https://{env('WEBSITE_HOSTNAME')}"
 # Serve uploaded photos / voice notes from Django itself (fine for a demo; use Nginx/S3 for real traffic)
 SERVE_MEDIA = env_bool("SERVE_MEDIA", DEBUG)
 REDIS_URL = env("REDIS_URL")
@@ -184,7 +187,7 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path(env("MEDIA_ROOT")) if env("MEDIA_ROOT") else BASE_DIR / "media"
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {

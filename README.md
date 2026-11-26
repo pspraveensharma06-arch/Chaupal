@@ -142,6 +142,34 @@ Google Cloud Console → OAuth client (Web). Authorised redirect URI: `<SITE_URL
 - Hinglish ↔ Hindi uses transliteration; other languages use translation. The "Original dekhein" toggle is in the poll card and comments.
 - To turn it on, set `BHASHINI_API_KEY` (and the service IDs, if different) in `.env`.
 
+## Azure par deploy (CI/CD)
+
+`azure-pipelines.yml` runs the tests on every push to `main` and then deploys to Azure App Service (Linux). `startup.sh` runs migrations, adds demo data and starts the server. The SQLite DB and uploads live in `/home/data`, so they survive restarts.
+
+**One-time setup:**
+
+1. **Azure portal → Create a resource → Web App**
+   - Publish: Code. Runtime: **Python 3.12**. OS: **Linux**. Name: `chaupaal-praveen` (or change `webAppName` in the yml).
+   - Plan: **Free F1** for a demo, or Basic B1 for more traffic.
+2. **Web App → Settings → Environment variables (App settings)**:
+
+   | Name | Value |
+   |---|---|
+   | `SCM_DO_BUILD_DURING_DEPLOYMENT` | `true` |
+   | `DEBUG` | `0` |
+   | `SECRET_KEY` | a long random string |
+   | `DATABASE_URL` | `sqlite:////home/data/chaupaal.sqlite3` |
+   | `MEDIA_ROOT` | `/home/data/media` |
+   | `SERVE_MEDIA` | `1` |
+   | `DEMO_LOGIN` | `1` (set to `0` before real users) |
+
+   `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` and `SITE_URL` are filled in automatically from `WEBSITE_HOSTNAME`.
+3. **Web App → Configuration → General settings**: turn **Web sockets On** (needed for live results and Charcha).
+4. **Azure DevOps → Project settings → Service connections → New → Azure Resource Manager** (automatic). Choose your subscription and resource group, and name it **`chaupaal-azure`**.
+5. **Pipelines → New pipeline → Azure Repos Git →** this repo **→ Existing Azure Pipelines YAML →** `/azure-pipelines.yml` → Run. The first run may ask you to "Permit" the service connection or environment.
+
+After that, every `git push` (use `push_to_azure.ps1`) deploys automatically. Free F1 has limits (60 CPU minutes a day and the app sleeps when idle), which is fine for showing it to people.
+
 ## Deploy (Render / Railway / VPS)
 
 - Start command: `gunicorn raay.asgi:application -k uvicorn.workers.UvicornWorker -b 0.0.0.0:$PORT -w 3`
