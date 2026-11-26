@@ -1,0 +1,3 @@
+{% load raay %}<a href="{{ href }}" class="flex flex-col items-center justify-center gap-0.5 min-h-14 text-[11px] font-medium {% if on == target %}text-accent{% else %}text-muted{% endif %}" {% if on == target %}aria-current="page"{% endif %}>
+  {% icon name 22 %}<span>{{ label }}</span>
+</a>

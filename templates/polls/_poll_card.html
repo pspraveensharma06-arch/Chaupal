@@ -1,0 +1,87 @@
+{% load raay %}{% tr poll "question" as q %}
+<article class="card overflow-hidden" data-poll-live="{{ poll.id }}" x-data="{ showOrig: false }">
+  <div class="p-4 sm:p-6">
+    <div class="flex items-center gap-x-2 gap-y-1 flex-wrap text-muted">
+      {% if rank %}<span class="font-display text-lg font-bold text-ink tabular-nums">#{{ rank }}</span>{% endif %}
+      <a href="{{ poll.topic.get_absolute_url }}" class="chip bg-amber-100 text-amber-900 hover:bg-amber-200">{{ poll.topic.name }}</a>
+      <span class="text-sm font-semibold text-ink inline-flex items-center gap-1">🔥 <span data-total>{{ poll.total|compact }}</span> raay</span>
+      {% if poll.is_closed %}
+        <span class="chip bg-stone-100 text-muted">⏹ Voting khatam</span>
+      {% elif poll.recent %}
+        <span class="chip bg-green-50 text-green-700"><span class="w-2 h-2 rounded-full bg-green-500 animate-pulse" aria-hidden="true"></span>Live +{{ poll.recent|compact }}/ghanta</span>
+      {% endif %}
+      {% if poll.ends_at and not poll.is_closed %}<span class="text-xs font-semibold text-muted">⏳ {{ poll.ends_at|timeleft }}</span>{% endif %}
+      {% if poll.is_daily %}<span class="kicker text-night inline-flex items-center gap-1">{% icon 'sun' 12 %}Aaj Ka Sawaal</span>{% endif %}
+      {% if poll.reward %}<span class="chip bg-amber-100 text-amber-900" title="{{ poll.reward.day|date:'j M' }} ko {{ poll.reward.votes }} raay mili, +{{ poll.reward.points }} points">{{ poll.reward.medal }} #{{ poll.reward.rank }} Trending · {{ poll.reward.day|date:"j M" }}</span>{% endif %}
+      {% if poll.is_pinned %}<span class="kicker inline-flex items-center gap-1 text-ink">{% icon 'pushpin' 12 %}Pinned</span>{% endif %}
+      {% if poll.badge == "close" %}<span class="kicker text-amber-700">Kaante ki takkar</span>
+      {% elif poll.badge == "onesided" %}<span class="kicker text-ink">Ek-tarfa</span>{% endif %}
+      {% if poll.heat %}<span class="ml-auto heat-chip heat-{{ poll.heat.key }}" title="Heat {{ poll.heat.score }}/100">{{ poll.heat.emoji }} {{ poll.heat.label }}</span>{% endif %}
+    </div>
+    {% if poll.heat and poll.heat.score %}
+      <div class="mt-2" aria-hidden="true">
+        <div class="heat-track"><span class="heat-fill heat-{{ poll.heat.key }}" style="--w: {{ poll.heat.score }}%"></span></div>
+        <div class="mt-0.5 flex justify-between text-[10px] font-semibold text-stone-400"><span>Thanda</span><span>Garam</span><span>Aag</span></div>
+      </div>
+    {% endif %}
+
+    <div class="mt-2.5 flex items-start gap-2">
+      <h2 class="poll-q flex-1">
+        {% if detail %}<span x-show="!showOrig">{{ q.text }}</span>{% else %}<a href="{{ poll.get_absolute_url }}" class="hover:text-accent" x-show="!showOrig">{{ q.text }}</a>{% endif %}
+        {% if q.is_translated %}<span x-show="showOrig" x-cloak>{{ q.original }}</span>{% endif %}
+      </h2>
+      <button type="button" class="speak-btn" data-speak="{{ q.text }}. {% for r in poll.rows %}Option {{ r.letter }}: {{ r.option.text }}. {% endfor %}"
+              aria-label="Sawaal sunein" title="Suniye">{% icon 'volume' 18 %}</button>
+    </div>
+    {% if q.is_translated %}
+      <button type="button" class="text-xs font-semibold text-accent mt-1 min-h-8" @click="showOrig = !showOrig" x-text="showOrig ? 'Anuvaad dekhein' : 'Original dekhein'">Original dekhein</button>
+    {% endif %}
+    {% if poll.image %}
+      <a href="{{ poll.get_absolute_url }}" class="mt-3 block overflow-hidden rounded-2xl bg-stone-100">
+        <img src="{{ poll.image.url }}" alt="" loading="lazy" class="w-full {% if detail %}max-h-[420px]{% else %}aspect-[16/9]{% endif %} object-cover">
+      </a>
+    {% endif %}
+
+    <div id="poll-{{ poll.id }}-body" class="mt-4">
+      {% include "polls/_poll_body.html" %}
+    </div>
+
+    {% if poll.face_off %}
+      <section class="mt-4" aria-label="Aamne-saamne">
+        <div class="kicker text-muted mb-1.5">⚔️ Aamne-saamne</div>
+        <div class="grid grid-cols-2 gap-2">
+          {% for side in poll.face_off %}
+            <a href="{{ poll.get_absolute_url }}#charcha" class="o{{ side.n }} ot-bg rounded-xl p-3 block hover:opacity-90">
+              <div class="text-xs font-bold oc-text truncate">{{ side.text }} wale{% if poll.show_results %} · {{ side.pct }}%{% endif %}</div>
+              <p class="mt-1 text-[13px] leading-snug text-ink">"{{ side.comment.text|truncatechars:90 }}"</p>
+              <div class="mt-1.5 text-[11px] oc-text truncate">{{ side.comment.author.first_name|default:side.comment.author.display_name }}{% if side.comment.author.city %}, {{ side.comment.author.city }}{% endif %}{% if side.comment.likes %} · {{ side.comment.likes }} log sehmat{% endif %}</div>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <div class="mt-4 flex items-center gap-2 flex-wrap">
+      {% include "comments/_reactions.html" with obj=poll kind="poll" %}
+      <a href="{% url 'story_image' poll.id %}" class="ml-auto rx-pill story-btn" data-story data-title="{{ poll.question }}" target="_blank" rel="noopener">
+        {% icon 'image' 16 %} Story pe daalo
+      </a>
+    </div>
+  </div>
+
+  <footer class="px-4 sm:px-6 py-2.5 border-t border-line bg-stone-50/60 flex items-center gap-2">
+    <a href="{% url 'profile' poll.author.username %}" class="flex items-center gap-2 min-w-0 flex-1 min-h-11">
+      {% include "partials/avatar.html" with person=poll.author size="sm" %}
+      <span class="min-w-0 leading-tight">
+        <span class="block text-sm font-semibold truncate">{{ poll.author.display_name }}</span>
+        <span class="block text-xs text-muted truncate">{% firstof poll.city poll.author.city %}{% if poll.city or poll.author.city %} · {% endif %}<time datetime="{{ poll.created_at|date:'c' }}">{{ poll.created_at|ago }}</time></span>
+      </span>
+    </a>
+    <a href="{{ poll.get_absolute_url }}#charcha" class="btn btn-ghost px-2.5" aria-label="{{ poll.comment_count|default:0 }} charcha">{% icon 'message' 18 %}<span class="tabular-nums">{{ poll.comment_count|default:0 }}</span></a>
+    <a href="{% url 'chaupal_poll' poll.id %}" class="btn btn-ghost px-2.5" title="Is sawaal ki live baithak">☕<span class="hidden sm:inline">Baithak</span></a>
+    <a href="{% whatsapp_url poll %}" target="_blank" rel="noopener" class="btn btn-ghost px-2.5" aria-label="WhatsApp pe share karein">{% icon 'send' 18 %}<span class="hidden sm:inline">WhatsApp</span></a>
+    <button type="button" class="btn btn-ghost px-2.5" data-share data-url="{% abs_url poll %}" data-title="{{ poll.question }}" aria-label="Share">{% icon 'share' 18 %}</button>
+    {% include "polls/_save_btn.html" %}
+    {% include "moderation/_report_btn.html" with kind="poll" obj=poll %}
+  </footer>
+</article>

@@ -1,0 +1,6 @@
+<div class="flex items-center gap-2" id="chp-presence">
+  <div class="flex -space-x-2">
+    {% for u in p.users %}<span class="ring-2 ring-white rounded-full">{% include "partials/avatar.html" with person=u size="sm" %}</span>{% endfor %}
+  </div>
+  <span class="text-sm font-semibold"><span class="live-dot mr-1.5" aria-hidden="true"></span>{% if p.count %}{{ p.count }} log baithe hain{% else %}Abhi koi nahi baitha, pehle aap baithiye{% endif %}</span>
+</div>

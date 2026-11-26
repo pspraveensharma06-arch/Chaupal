@@ -1,0 +1,43 @@
+{% load raay %}{# Rendered without a request (also sent over WebSocket), so nothing per-viewer here. JS adds .mine for own messages. #}
+<div id="m-{{ m.id }}" class="chp-msg" data-author="{{ m.author_id }}" data-id="{{ m.id }}">
+  <a href="{% url 'profile' m.author.username %}" class="chp-avatar shrink-0">{% include "partials/avatar.html" with person=m.author size="sm" %}</a>
+  <div class="chp-body min-w-0">
+    <div class="chp-meta">
+      <a href="{% url 'profile' m.author.username %}" class="font-semibold text-ink hover:underline">{{ m.author.first_name|default:m.author.display_name }}</a>
+      {% if m.author.city %}<span>{% if m.author.area == 'gaon' or m.author.area == 'kasba' %}🌾 {% endif %}{{ m.author.city }}</span>{% endif %}
+      <time datetime="{{ m.created_at|date:'c' }}">{{ m.created_at|time:"g:i A" }}</time>
+    </div>
+
+    {% if m.kind == "voice" %}
+      <div class="chp-bubble chp-voice">
+        <span aria-hidden="true">🎙️</span>
+        <audio controls preload="none" src="{{ m.voice.url }}" class="h-9 max-w-[220px]"></audio>
+        <span class="text-xs text-muted tabular-nums">{{ m.voice_seconds }}s</span>
+      </div>
+    {% elif m.kind == "haath" %}
+      <div class="chp-bubble chp-haath">
+        <div class="kicker text-amber-800">✋ Haath uthao</div>
+        <p class="font-display font-bold text-[16px] leading-snug mt-1">{{ m.text }}</p>
+        <div class="mt-2 space-y-1.5">
+          {% for t in m.tally %}
+            <button type="button" class="haath-opt o{{ t.i }}" hx-post="{% url 'chaupal_haath' m.id %}" hx-vals='{"choice": "{{ t.i }}"}' hx-target="#m-{{ m.id }}" hx-swap="outerHTML">
+              <span class="haath-fill oc-bg" style="width: {{ t.pct }}%"></span>
+              <span class="relative flex justify-between gap-2"><span>{{ t.text }}</span><span class="tabular-nums">{{ t.count }} ✋</span></span>
+            </button>
+          {% endfor %}
+        </div>
+        <p class="mt-1.5 text-xs text-muted">{{ m.haath_total }} logon ne haath uthaya</p>
+      </div>
+    {% else %}
+      <div class="chp-bubble">{{ m.text }}</div>
+    {% endif %}
+
+    <div class="chp-actions">
+      <button type="button" class="chai-btn" hx-post="{% url 'chaupal_chai' m.id %}" hx-target="#m-{{ m.id }}" hx-swap="outerHTML" title="Achhi baat? Chai pila do">
+        ☕ <span>{% if m.chai_count %}{{ m.chai_count }}{% else %}Chai pila do{% endif %}</span>
+      </button>
+      {% if m.chai_count %}<span class="chai-got">☕ {{ m.chai_count }} chai mili</span>{% endif %}
+      <button type="button" class="chp-report" hx-post="{% url 'report' 'message' m.id %}" hx-vals='{"reason": "abuse"}' hx-swap="outerHTML" title="Report karein">{% icon 'flag' 13 %}</button>
+    </div>
+  </div>
+</div>

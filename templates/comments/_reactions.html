@@ -1,0 +1,27 @@
+{% load raay %}{# Emoji reaction bar. Needs: obj (with .rx/.my_reaction), kind ("poll"|"comment") #}
+<div id="rx-{{ kind }}-{{ obj.id }}" class="relative flex items-center gap-1 flex-wrap" x-data="{ open: false }">
+  {% for r in obj.rx|slice:":3" %}
+    {% if user.is_authenticated %}
+      <button type="button" class="rx-pill {% if obj.my_reaction == r.key %}mine{% endif %}" title="{{ r.label }}"
+              hx-post="{% url 'react' kind obj.id %}" hx-vals='{"emoji": "{{ r.key }}"}' hx-target="#rx-{{ kind }}-{{ obj.id }}" hx-swap="outerHTML">
+        <span class="text-base leading-none">{{ r.emoji }}</span><span class="tabular-nums">{{ r.count }}</span>
+      </button>
+    {% else %}
+      <span class="rx-pill" title="{{ r.label }}"><span class="text-base leading-none">{{ r.emoji }}</span><span class="tabular-nums">{{ r.count }}</span></span>
+    {% endif %}
+  {% endfor %}
+  {% if obj.rx|length > 3 %}<span class="text-xs text-muted px-1">+{{ obj.rx|length|add:"-3" }}</span>{% endif %}
+
+  {% if user.is_authenticated %}
+    <button type="button" class="rx-add" @click="open = !open" :aria-expanded="open" aria-label="Emoji se react karein">{% icon 'smile' 18 %}</button>
+    <div x-show="open" x-cloak @click.outside="open = false" @keydown.escape.window="open = false"
+         x-transition.origin.bottom.left class="rx-picker">
+      {% for key, emoji, label in reaction_choices %}
+        <button type="button" class="rx-choice {% if obj.my_reaction == key %}mine{% endif %}" title="{{ label }}" aria-label="{{ label }}"
+                hx-post="{% url 'react' kind obj.id %}" hx-vals='{"emoji": "{{ key }}"}' hx-target="#rx-{{ kind }}-{{ obj.id }}" hx-swap="outerHTML">
+          <span class="text-[26px] leading-none">{{ emoji }}</span><span class="text-[10px] font-semibold text-muted leading-tight">{{ label }}</span>
+        </button>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>

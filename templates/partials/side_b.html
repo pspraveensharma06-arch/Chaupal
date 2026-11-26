@@ -1,0 +1,60 @@
+{% load raay %}
+{% if url_name != 'jhatpat' %}
+  <a href="{% url 'jhatpat' %}" class="block rounded-[16px] bg-accent text-white p-5 hover:bg-accent-dark">
+    <div class="kicker text-orange-100">⚡ Jhatpat mode</div>
+    <p class="mt-1.5 font-display text-xl font-bold leading-tight">10 sawaal, 1 minute. Kitna combo bana paoge?</p>
+    <span class="mt-3 btn btn-light">Shuru karo {% icon 'chevron' 18 %}</span>
+  </a>
+{% endif %}
+
+{% if side_leaders %}
+  <section class="card p-5">
+    <h2 class="font-display text-lg font-bold">🏆 Top Raaybaaz</h2>
+    <p class="text-xs text-muted mt-0.5">Is hafte sabse active</p>
+    <ol class="mt-3 space-y-1">
+      {% for l in side_leaders %}
+        <li>
+          <a href="{% url 'profile' l.user.username %}" class="flex items-center gap-3 min-h-11 rounded-xl px-1 hover:bg-stone-50">
+            <span class="w-6 text-center font-display font-bold {% if forloop.counter == 1 %}text-amber-600{% else %}text-muted{% endif %}">{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}</span>
+            {% include "partials/avatar.html" with person=l.user size="sm" %}
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-semibold truncate">{{ l.user.display_name }}</span>
+              <span class="block text-xs text-muted truncate">{{ l.user.city }}</span>
+            </span>
+            <span class="font-display font-bold text-accent tabular-nums">{{ l.points }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+{% endif %}
+
+{% if mood.city_board %}
+  <section class="card p-5">
+    <h2 class="font-display text-lg font-bold">⚔️ Shehron ki ladai</h2>
+    <p class="text-xs text-muted mt-0.5">Aaj kis shehar ne sabse zyada raay di</p>
+    <div class="mt-3 space-y-2.5">
+      {% for c in mood.city_board %}
+        <div>
+          <div class="flex justify-between text-sm"><span class="font-semibold">{{ forloop.counter }}. {{ c.city }}</span><span class="tabular-nums text-muted">{{ c.n }}</span></div>
+          <div class="mt-1 h-2 rounded-full bg-stone-100 overflow-hidden"><div class="h-full rounded-full {% if forloop.first %}bg-accent{% else %}bg-orange-300{% endif %}" style="width: {{ c.pct }}%"></div></div>
+        </div>
+      {% endfor %}
+    </div>
+    {% if user.is_authenticated and user.city %}<p class="mt-3 text-xs text-muted">{{ user.city }} ko upar laao: aaj ki raay dein!</p>{% endif %}
+  </section>
+{% endif %}
+
+{% if mood.rural_pct is not None %}
+  <section class="card p-5">
+    <h2 class="font-display text-lg font-bold">🌾 Gaon vs 🏙️ Shehar</h2>
+    <p class="text-xs text-muted mt-0.5">Aaj ki raay kahan se aa rahi hai</p>
+    <div class="mt-3 flex h-3 rounded-full overflow-hidden">
+      <span class="bg-emerald-600" style="width: {{ mood.rural_pct }}%"></span><span class="flex-1 bg-orange-400"></span>
+    </div>
+    <div class="mt-1.5 flex justify-between text-sm font-semibold">
+      <span class="text-emerald-700">Gaon/Kasba {{ mood.rural_pct }}%</span>
+      <span class="text-orange-600">Shehar/Metro {{ mood.urban_pct }}%</span>
+    </div>
+  </section>
+{% endif %}

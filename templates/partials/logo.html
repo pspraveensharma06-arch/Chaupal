@@ -1,0 +1,13 @@
+<a href="/" class="inline-flex items-center gap-2 {{ cls }}" aria-label="Chaupaal home">
+  <svg width="{{ size|default:28 }}" height="{{ size|default:28 }}" viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" rx="16" fill="#F26B1D"/>
+    <path d="M24 14c-2 3 2 5 0 8M32 12c-2 3 2 5 0 8M40 14c-2 3 2 5 0 8" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85"/>
+    <path d="M14 28h32v8a14 14 0 0 1-14 14h-4a14 14 0 0 1-14-14z" fill="#fff"/>
+    <path d="M46 31h3a6 6 0 0 1 0 12h-4" stroke="#fff" stroke-width="4" fill="none"/>
+    <rect x="12" y="52" width="36" height="4" rx="2" fill="#fff" opacity=".9"/>
+  </svg>
+  <span class="leading-none">
+    <span class="block font-display font-bold tracking-tight text-ink {{ text|default:'text-2xl' }}">Chaupaal</span>
+    {% if tagline %}<span class="block text-[11px] font-semibold text-muted mt-0.5">Chai Pe Charcha</span>{% endif %}
+  </span>
+</a>

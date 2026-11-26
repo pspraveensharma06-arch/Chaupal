@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load raay %}
+{% block title %}Trending sawaal - Chaupaal{% endblock %}
+{% block content %}
+  <div class="flex items-end justify-between gap-3">
+    <div>
+      <div class="kicker text-live inline-flex items-center gap-1.5"><span class="live-dot"></span>Pichhle 24 ghante</div>
+      <h1 class="font-display text-3xl font-bold mt-1">Trending</h1>
+    </div>
+    <span class="text-sm text-muted">{{ mood.votes|compact }} raay aaj</span>
+  </div>
+  <div class="mt-4 xl:hidden">{% include "partials/race.html" %}</div>
+  <div class="mt-4 space-y-4">{% include "polls/_feed_page.html" with show_rank=True %}</div>
+{% endblock %}

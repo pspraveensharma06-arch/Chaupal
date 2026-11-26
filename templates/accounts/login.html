@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load raay %}
+{% block title %}Login - Chaupaal{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto card p-6 sm:p-8">
+  <h1 class="font-display text-2xl font-bold">Chaupaal mein aapka swagat hai</h1>
+  <p class="text-muted text-sm mt-1">Login karke raay dein, sawaal poochein aur charcha karein.</p>
+
+  {% if google_enabled %}
+    <form method="post" action="{% url 'google_login' %}" class="mt-6">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-outline w-full min-h-12">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9h-4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.8l4-3z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>
+        Google se login karein
+      </button>
+    </form>
+    <div class="flex items-center gap-3 my-6 text-xs text-muted"><span class="flex-1 h-px bg-line"></span>ya<span class="flex-1 h-px bg-line"></span></div>
+  {% else %}
+    <div class="mt-6"></div>
+  {% endif %}
+
+  {% if phone_enabled %}
+    {% include "accounts/_otp_phone.html" %}
+  {% else %}
+    <p class="rounded-xl bg-accent-light px-4 py-3 text-sm text-ink">📱 Mobile OTP login jald aa raha hai.{% if demo_enabled %} Abhi neeche wale button se andar aaiye.{% endif %}</p>
+  {% endif %}
+
+  {% if demo_enabled %}
+    <div class="flex items-center gap-3 my-6 text-xs text-muted"><span class="flex-1 h-px bg-line"></span>ya bas dekhna hai?<span class="flex-1 h-px bg-line"></span></div>
+    <form method="post" action="{% url 'demo_login' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn w-full min-h-12 bg-amber-100 text-amber-900 hover:bg-amber-200">⚡ Demo login, bina OTP ke</button>
+    </form>
+    <p class="mt-2 text-xs text-muted text-center">Ek saajha demo account. Isme jo karenge, sabko dikhega.</p>
+  {% endif %}
+
+  <p class="text-xs text-muted mt-6">Login karke aap hamari <a class="underline" href="{% url 'terms' %}">Terms</a> aur <a class="underline" href="{% url 'privacy' %}">Privacy Policy</a> se sehmat hain.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% load raay %}<a href="{% url 'chitthi' %}" id="ghanti" class="ghanti {% if chitthi_unread %}has-new{% endif %}"
+   hx-get="{% url 'chitthi_badge' %}" hx-trigger="every 30s" hx-swap="outerHTML"
+   aria-label="Chitthiyan{% if chitthi_unread %}: {{ chitthi_unread }} nayi{% endif %}">
+  {% icon 'bell' 22 %}
+  {% if chitthi_unread %}<span class="ghanti-badge">{% if chitthi_unread > 9 %}9+{% else %}{{ chitthi_unread }}{% endif %}</span>{% endif %}
+</a>

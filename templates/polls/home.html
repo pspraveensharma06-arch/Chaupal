@@ -1,0 +1,93 @@
+{% extends "base.html" %}{% load raay %}
+{% block content %}
+  {% if my_new_reward %}
+    <a href="{{ my_new_reward.poll.get_absolute_url }}" class="mb-4 flex items-center gap-4 rounded-[16px] bg-amber-50 border-2 border-amber-300 p-4 sm:p-5 hover:border-amber-400">
+      <span class="text-5xl leading-none shrink-0" aria-hidden="true">{{ my_new_reward.medal }}</span>
+      <span class="min-w-0">
+        <span class="kicker text-amber-800">Badhai ho! Trending inaam</span>
+        <span class="block font-display text-xl font-bold leading-tight mt-0.5">Aapka sawaal {{ my_new_reward.day|date:"j M" }} ko #{{ my_new_reward.rank }} trending raha</span>
+        <span class="block text-sm text-amber-900 mt-1">{{ my_new_reward.votes }} raay mili · <b>+{{ my_new_reward.points }} Raay Points</b> aapke khaate mein</span>
+      </span>
+    </a>
+  {% endif %}
+  {# Banner carousel: Chai Pe Charcha / Aaj Ka Sawaal / Jhatpat #}
+  <section x-data="{ i: 0, n: {% if side_daily %}3{% else %}2{% endif %} }" x-init="setInterval(() => { if (!$refs.track.matches(':hover')) { i = (i + 1) % n; $refs.track.scrollTo({ left: $refs.track.clientWidth * i, behavior: 'smooth' }) } }, 6000)" aria-label="Khaas">
+    <div x-ref="track" class="hero-track" @scroll.debounce.100ms="i = Math.round($el.scrollLeft / $el.clientWidth)">
+      <a href="{% url 'chaupal' %}" class="hero-slide bg-night">
+        <div class="relative z-10 max-w-[60%]">
+          <p class="font-display text-[30px] sm:text-4xl font-bold leading-[1.05] text-white">Chai Pe<br><span class="text-accent">Charcha</span></p>
+          <p class="mt-2 text-sm text-orange-100">Baat wahi jo dil mein hai...</p>
+          <span class="mt-4 btn btn-primary">Charcha mein baitho</span>
+        </div>
+        <svg class="hero-cup" viewBox="0 0 200 200" aria-hidden="true">
+          <path d="M70 30c-8 12 8 18 0 30M100 22c-8 12 8 18 0 30M130 30c-8 12 8 18 0 30" stroke="#FDBA74" stroke-width="6" stroke-linecap="round" fill="none" opacity=".8"/>
+          <path d="M40 80h120v34a58 58 0 0 1-58 58h-4a58 58 0 0 1-58-58z" fill="#FFF8F1"/>
+          <path d="M48 90h104v24a50 50 0 0 1-50 50h-4a50 50 0 0 1-50-50z" fill="#C2410C"/>
+          <path d="M160 92h10a22 22 0 0 1 0 44h-14" stroke="#FFF8F1" stroke-width="12" fill="none"/>
+          <rect x="30" y="178" width="140" height="10" rx="5" fill="#FFF8F1" opacity=".9"/>
+        </svg>
+      </a>
+      {% if side_daily %}
+        <a href="{% url 'daily' %}" class="hero-slide bg-accent">
+          <div class="relative z-10">
+            <div class="flex items-center gap-3"><span class="kicker text-orange-100">{% icon 'sun' 14 %} Aaj Ka Sawaal</span>
+              {% if user.is_authenticated and user.current_streak %}<span class="kicker text-white">🔥 {{ user.current_streak }} din streak</span>{% endif %}</div>
+            <p class="mt-2 font-display text-2xl sm:text-[28px] font-bold leading-tight text-white">{{ side_daily.question }}</p>
+            <span class="mt-4 btn btn-light">Apni raay dein {% icon 'chevron' 18 %}</span>
+          </div>
+        </a>
+      {% endif %}
+      <a href="{% url 'jhatpat' %}" class="hero-slide bg-[#14532D]">
+        <div class="relative z-10">
+          <span class="kicker text-green-200">⚡ Jhatpat mode</span>
+          <p class="mt-2 font-display text-2xl sm:text-[28px] font-bold leading-tight text-white">Tap tap raay do,<br>combo banao!</p>
+          <span class="mt-4 btn btn-light">Shuru karo {% icon 'chevron' 18 %}</span>
+        </div>
+      </a>
+    </div>
+    <div class="mt-2 flex justify-center gap-1.5">
+      <template x-for="k in n"><button type="button" class="h-2 rounded-full transition-all" :class="i === k - 1 ? 'w-5 bg-accent' : 'w-2 bg-stone-300'"
+        @click="i = k - 1; $refs.track.scrollTo({ left: $refs.track.clientWidth * i, behavior: 'smooth' })" :aria-label="'Slide ' + k"></button></template>
+    </div>
+  </section>
+
+  {# Composer like the reference: avatar + "Aap kya sochte hain?" + Post #}
+  <a href="{% url 'ask' %}" class="mt-4 card p-3 flex items-center gap-3 hover:border-accent">
+    {% if user.is_authenticated %}{% include "partials/avatar.html" with person=user %}{% else %}<span class="w-10 h-10 rounded-full bg-accent-light text-accent inline-flex items-center justify-center">{% icon 'user' 18 %}</span>{% endif %}
+    <span class="flex-1 text-muted">Aap kya sochte hain?</span>
+    <span class="btn btn-primary rounded-full">✏️ Post</span>
+  </a>
+
+  {% if chaupal_live %}
+    <section class="mt-6">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-xl font-bold">🔥 Trending Charcha</h2>
+        <a href="{% url 'chaupal' %}" class="text-sm font-semibold text-accent">Sab dekho</a>
+      </div>
+      <div class="mt-2 -mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]">
+        {% for r in chaupal_live %}
+          <a href="{{ r.get_absolute_url }}" class="card shrink-0 w-56 p-3.5 hover:border-ink">
+            <div class="flex items-center gap-2"><span class="text-xl" aria-hidden="true">{{ r.emoji }}</span><span class="font-semibold text-sm leading-tight line-clamp-2">{{ r.name }}</span></div>
+            {% if r.last_msg %}<p class="mt-2 text-xs text-muted line-clamp-2"><b class="text-ink">{{ r.last_msg.author.first_name|default:r.last_msg.author.display_name }}:</b> {% if r.last_msg.kind == 'voice' %}🎙️ Awaaz bheji{% else %}{{ r.last_msg.text }}{% endif %}</p>{% endif %}
+            <p class="mt-2 text-[11px] font-semibold {% if r.present %}text-live{% else %}text-muted{% endif %}">{% if r.present %}<span class="live-dot mr-1"></span>{{ r.present }} baithe hain{% else %}{{ r.last_active|ago }} baat hui{% endif %}</p>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+
+  <div class="mt-6 flex items-center justify-between">
+    <h2 class="font-display text-xl font-bold">📣 Trending Opinions</h2>
+    <a href="{% url 'trending' %}" class="text-sm font-semibold text-accent">Sab dekho</a>
+  </div>
+  <nav class="mt-2 tabs" role="tablist">
+    {% for key, label in tabs %}
+      <a href="?tab={{ key }}" class="tab {% if tab == key %}active{% endif %}" role="tab" {% if tab == key %}aria-selected="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  <div class="mt-4 space-y-4" id="feed">
+    {% include "polls/_feed_page.html" %}
+  </div>
+{% endblock %}

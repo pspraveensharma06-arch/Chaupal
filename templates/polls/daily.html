@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load raay %}
+{% block title %}Aaj Ka Sawaal - Chaupaal{% endblock %}
+{% block content %}
+<section class="rounded-[16px] bg-night text-white p-5 sm:p-6">
+  <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-orange-200">{% icon 'sun' 16 %} Aaj Ka Sawaal</div>
+  <h1 class="font-display text-2xl font-bold mt-2">Roz raat 8 baje, ek sawaal. Poora desh.</h1>
+  <div class="mt-4 flex flex-wrap items-center gap-3">
+    {% if user.is_authenticated %}
+      <div class="rounded-xl bg-white/10 px-4 py-2.5 flex items-center gap-2">{% icon 'flame' 20 'text-amber-300' %}
+        <span><b id="streak-count" class="font-display text-lg">{{ user.current_streak }}</b> din ka streak</span>
+        {% if user.longest_streak %}<span class="text-orange-200 text-sm">· Best {{ user.longest_streak }}</span>{% endif %}
+      </div>
+    {% endif %}
+    <div x-data="raayPush('{{ vapid_public_key }}')" x-show="supported" x-cloak>
+      <button type="button" class="btn bg-white text-night hover:bg-orange-50" @click="subscribe()" :disabled="done" x-show="{{ user.is_authenticated|yesno:'true,false' }}">
+        {% icon 'bell' 18 %} <span x-text="done ? 'Reminder on hai' : '8 baje yaad dilao'"></span>
+      </button>
+    </div>
+  </div>
+  <p class="mt-3 text-sm text-orange-200">Agla sawaal: {{ next_live|date:"j M, g:i A" }} (IST)</p>
+</section>
+
+<div class="mt-4">
+  {% if poll %}
+    {% include "polls/_poll_card.html" %}
+  {% else %}
+    <div class="card p-8 text-center text-muted">Pehla Aaj Ka Sawaal jald aa raha hai.</div>
+  {% endif %}
+</div>
+{% endblock %}

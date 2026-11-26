@@ -1,0 +1,143 @@
+{% load static raay %}{% with url_name=request.resolver_match.url_name %}<!doctype html>
+<html lang="hi-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Chaupaal - Chai Pe Charcha{% endblock %}</title>
+  <meta name="description" content="{% block description %}Sawaal poocho, raay do, aur dekho poora desh kya sochta hai. Live public results.{% endblock %}">
+  <meta name="theme-color" content="#F6F6F3">
+  {% block meta %}
+  <meta property="og:site_name" content="Chaupaal">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Chaupaal - Chai Pe Charcha">
+  {% endblock %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/dist/styles.css' %}">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js" defer></script>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' data-auth="{{ user.is_authenticated|yesno:'1,0' }}" class="min-h-dvh">
+
+  {# Mobile header #}
+  <header class="lg:hidden sticky top-0 z-30 bg-page/95 backdrop-blur border-b border-line">
+    <div class="flex items-center justify-between h-14 px-4 gap-2">
+      {% include "partials/logo.html" with size=34 text="text-[22px]" tagline=True %}
+      <div class="flex items-center gap-1">
+        {% if user.is_authenticated %}
+          {% if me_game %}<span class="chip" title="Raay Points">{{ me_game.level.emoji }} {{ me_game.points|compact }}</span>{% endif %}
+          {% include "accounts/_bell.html" %}
+          <a href="{% url 'profile' user.username %}" class="flex items-center min-h-11 pl-1" aria-label="Profile">
+            {% include "partials/avatar.html" with person=user size="sm" %}
+          </a>
+        {% else %}
+          <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="btn btn-primary">Login</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <div class="mx-auto max-w-[1760px] px-4 lg:px-6 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_340px] 2xl:grid-cols-[270px_minmax(0,1fr)_700px] lg:gap-6 2xl:gap-8">
+
+    {# Left menu (desktop) #}
+    <aside class="hidden lg:block">
+      <div class="sticky top-0 py-6 flex flex-col gap-1 h-dvh overflow-y-auto [scrollbar-width:none]">
+        <div class="px-3 mb-6">{% include "partials/logo.html" with size=38 text="text-[26px]" tagline=True %}</div>
+        <a href="/" class="nav-link {% if url_name == 'home' %}active{% endif %}">{% icon 'home' %} Home</a>
+        <a href="{% url 'chaupal' %}" class="nav-link {% if url_name == 'chaupal' or url_name == 'chaupal_room' %}active{% endif %}">{% icon 'message' %} Charcha <span class="ml-auto chip bg-red-50 text-live text-[10px] px-2 py-0.5">LIVE</span></a>
+        <a href="{% url 'trending' %}" class="nav-link {% if url_name == 'trending' %}active{% endif %}">{% icon 'trending' %} Opinion</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'chitthi' %}" class="nav-link {% if url_name == 'chitthi' %}active{% endif %}">{% icon 'bell' %} Chitthiyan {% if chitthi_unread %}<span class="ml-auto ghanti-badge static ring-0">{{ chitthi_unread }}</span>{% endif %}</a>
+        {% endif %}
+        <a href="{% url 'jhatpat' %}" class="nav-link {% if url_name == 'jhatpat' %}active{% endif %}">{% icon 'zap' %} Jhatpat mode</a>
+        <a href="{% url 'daily' %}" class="nav-link {% if url_name == 'daily' %}active{% endif %}">{% icon 'sun' %} Aaj Ka Sawaal</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'profile' user.username %}" class="nav-link {% if url_name == 'profile' %}active{% endif %}">{% icon 'user' %} Profile</a>
+          <a href="{% url 'settings' %}" class="nav-link {% if url_name == 'settings' %}active{% endif %}">{% icon 'settings' %} Settings</a>
+          {% if user.is_staff %}<a href="/admin/" class="nav-link">{% icon 'shield' %} Admin</a>{% endif %}
+        {% endif %}
+        <a href="{% url 'ask' %}" class="btn btn-primary mt-4 w-full">{% icon 'plus' 18 %} Sawaal poocho</a>
+
+        {% if me_game %}
+          <a href="{% url 'profile' user.username %}" class="mt-5 card p-4 block hover:border-ink">
+            <div class="flex items-center gap-3">
+              <span class="text-3xl leading-none" aria-hidden="true">{{ me_game.level.emoji }}</span>
+              <div class="min-w-0">
+                <div class="kicker text-muted">Level {{ me_game.level.number }}</div>
+                <div class="font-display font-bold leading-tight">{{ me_game.level.name }}</div>
+              </div>
+              <div class="ml-auto text-right">
+                <div class="font-display text-xl font-bold text-accent tabular-nums">{{ me_game.points|compact }}</div>
+                <div class="text-[10px] text-muted">points</div>
+              </div>
+            </div>
+            <div class="mt-3 h-2 rounded-full bg-stone-100 overflow-hidden"><div class="h-full bg-accent rounded-full" style="width: {{ me_game.level.progress }}%"></div></div>
+            {% if me_game.level.next_name %}<p class="mt-1.5 text-xs text-muted">{{ me_game.level.to_next }} points aur, phir <b class="text-ink">{{ me_game.level.next_name }}</b></p>{% endif %}
+            {% if user.current_streak %}<p class="mt-2 text-sm font-semibold">🔥 {{ user.current_streak }} din ka streak</p>{% endif %}
+          </a>
+        {% elif not user.is_authenticated %}
+          <div class="mt-5 rounded-[16px] bg-night text-white p-4">
+            <p class="font-display font-bold text-lg leading-tight">Raay do, points kamao 🏆</p>
+            <p class="text-sm text-orange-200 mt-1">Level up karo: Rookie se Desh ka Influencer tak.</p>
+            <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="mt-3 btn btn-light w-full">Abhi judiye</a>
+          </div>
+        {% endif %}
+
+        <div class="mt-auto pt-6">
+          {% if user.is_authenticated %}
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+              <button class="nav-link w-full">{% icon 'logout' %} Logout</button>
+            </form>
+          {% else %}
+            <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="btn btn-outline w-full">Login karein</a>
+          {% endif %}
+        </div>
+      </div>
+    </aside>
+
+    {# Center #}
+    <main class="py-4 lg:py-6 pb-28 lg:pb-10 min-w-0">
+      {% if messages %}
+        <div class="mb-4 space-y-2">
+          {% for m in messages %}<div class="card px-4 py-3 text-sm">{{ m }}</div>{% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+
+    {# Right side: one column on xl, two columns on 2xl #}
+    <aside class="hidden xl:block py-6">
+      <div class="sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto [scrollbar-width:none] grid gap-4 2xl:grid-cols-2 items-start">
+        <div class="space-y-4">{% include "partials/side_a.html" %}</div>
+        <div class="space-y-4">{% include "partials/side_b.html" %}</div>
+      </div>
+    </aside>
+  </div>
+
+  {# Mobile bottom tab bar #}
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-line pb-[env(safe-area-inset-bottom)]" aria-label="Main">
+    <div class="grid grid-cols-5">
+      {% include "partials/tab_item.html" with href="/" name="home" label="Home" on=url_name target="home" %}
+      <a href="{% url 'chaupal' %}" class="flex flex-col items-center justify-center gap-0.5 min-h-14 text-[11px] font-medium {% if url_name == 'chaupal' or url_name == 'chaupal_room' %}text-accent{% else %}text-muted{% endif %}">
+        {% icon 'message' 22 %}<span>Charcha</span>
+      </a>
+      <a href="{% url 'ask' %}" class="flex items-center justify-center min-h-14" aria-label="Sawaal post karein">
+        <span class="w-12 h-12 -mt-5 rounded-full bg-accent text-white inline-flex items-center justify-center shadow-lg shadow-orange-300/50 ring-4 ring-white">{% icon 'plus' 26 %}</span>
+      </a>
+      {% include "partials/tab_item.html" with href="/trending/" name="trending" label="Opinion" on=url_name target="trending" %}
+      {% if user.is_authenticated %}
+        {% url 'profile' user.username as me_url %}
+        {% include "partials/tab_item.html" with href=me_url name="user" label="Profile" on=url_name target="profile" %}
+      {% else %}
+        {% include "partials/tab_item.html" with href="/login/" name="user" label="Login" on=url_name target="login" %}
+      {% endif %}
+    </div>
+  </nav>
+
+  <datalist id="city-list">{% for c in cities %}<option value="{{ c }}">{% endfor %}</datalist>
+  {% block scripts %}{% endblock %}
+</body>
+</html>{% endwith %}

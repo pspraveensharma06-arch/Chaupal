@@ -1,0 +1,111 @@
+{% load raay %}{% if vote_error %}<p class="mb-3 text-sm font-medium text-red-600" role="alert">{{ vote_error }}</p>{% endif %}
+{% if poll.show_results %}
+  <div class="space-y-2.5" aria-live="polite">
+    {% for r in poll.rows %}
+      {% tr r.option "text" as ot %}
+      {% if poll.can_change and not r.mine %}
+        <button type="button" class="res-row o{{ r.n }}" data-opt="{{ r.option.id }}" title="Raay badlein"
+                hx-post="{% url 'vote' poll.id %}" hx-vals='{"option": "{{ r.option.id }}"{% if jhatpat %}, "mode": "jhatpat"{% endif %}}' hx-target="#poll-{{ poll.id }}-body">
+      {% else %}
+        <div class="res-row o{{ r.n }} {% if r.mine %}mine{% endif %}" data-opt="{{ r.option.id }}">
+      {% endif %}
+          <div class="flex items-end justify-between gap-3">
+            <span class="min-w-0 flex items-center gap-2 flex-wrap text-[15px] {% if r.mine %}font-bold{% else %}font-medium{% endif %}">
+              {% if r.mine %}<span class="oc-bg text-white rounded-full p-0.5 shrink-0">{% icon 'check' 12 %}</span>{% endif %}
+              <span>{{ ot.text }}</span>
+              {% if r.mine %}<span class="chip ot-bg oc-text">Aapki raay</span>{% endif %}
+            </span>
+            <span class="shrink-0 flex items-baseline gap-2"><span class="res-pct" data-pct>{{ r.pct }}%</span>
+              <span class="text-xs font-semibold text-muted tabular-nums inline-flex items-center gap-0.5">{% icon 'users' 12 %}<span data-count>{{ r.count|compact }}</span></span></span>
+          </div>
+          <div class="res-track"><span class="fill" style="--w: {{ r.pct }}%" data-fill></span></div>
+      {% if poll.can_change and not r.mine %}</button>{% else %}</div>{% endif %}
+    {% endfor %}
+  </div>
+
+  {# Aap vs Desh vs Shehar #}
+  <div class="mt-4 grid gap-2 {% if poll.city_view %}sm:grid-cols-2{% endif %}">
+    <div class="rounded-xl {% if poll.with_majority %}bg-accent-light{% else %}bg-amber-50{% endif %} px-3.5 py-3">
+      <div class="kicker {% if poll.with_majority %}text-accent{% else %}text-amber-800{% endif %}">Aap vs Desh</div>
+      <p class="mt-0.5 text-sm"><b class="font-display text-base">{% if poll.with_majority %}Aap majority ke saath{% else %}Aap alag soch rahe hain{% endif %}</b>
+        <span class="text-muted">· {{ poll.my_row.pct }}% log aapke saath</span></p>
+    </div>
+    {% if poll.area_view and poll.jung.a_label != "Gaon" %}
+      <div class="rounded-xl bg-emerald-50 px-3.5 py-3 {% if poll.city_view %}sm:col-span-2{% endif %}">
+        <div class="kicker text-emerald-800">🌾 Gaon vs 🏙️ Shehar</div>
+        <div class="mt-1 grid grid-cols-2 gap-3 text-sm">
+          <p><span class="text-muted">Gaon/Kasba:</span> <b class="font-display text-base o{{ poll.area_view.rural.n }} oc-text">{{ poll.area_view.rural.pct }}% {{ poll.area_view.rural.text }}</b></p>
+          <p><span class="text-muted">Shehar/Metro:</span> <b class="font-display text-base o{{ poll.area_view.urban.n }} oc-text">{{ poll.area_view.urban.pct }}% {{ poll.area_view.urban.text }}</b></p>
+        </div>
+        {% if poll.area_view.rural.text != poll.area_view.urban.text %}<p class="mt-1 text-xs font-semibold text-emerald-800">Gaon aur shehar ki soch alag hai!</p>{% endif %}
+      </div>
+    {% endif %}
+    {% if poll.city_view %}
+      <div class="rounded-xl bg-stone-100 px-3.5 py-3">
+        <div class="kicker text-muted inline-flex items-center gap-1">{% icon 'pin' 12 %}{{ poll.city_view.city }} kya kehta hai</div>
+        <p class="mt-0.5 text-sm"><b class="font-display text-base o{{ poll.city_view.lead_n }} oc-text">{{ poll.city_view.lead_pct }}% {{ poll.city_view.lead_text }}</b>
+          <span class="text-muted">· aapke saath {{ poll.city_view.my_pct }}%</span></p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if poll.jung %}
+    <div class="mt-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3">
+      <div class="kicker text-red-700">💥 Jung chhidi hai</div>
+      <p class="mt-1 text-sm text-red-900">
+        <b class="font-display text-base">{{ poll.jung.a_label }}</b> {{ poll.jung.a_pct }}% <b class="o{{ poll.jung.a_n }} oc-text">{{ poll.jung.a_text }}</b>
+        <span class="text-red-700 font-bold px-1">vs</span>
+        <b class="font-display text-base">{{ poll.jung.b_label }}</b> {{ poll.jung.b_pct }}% <b class="o{{ poll.jung.b_n }} oc-text">{{ poll.jung.b_text }}</b>
+      </p>
+    </div>
+  {% endif %}
+
+  {% if poll.soch %}
+    <a href="{% url 'profile' poll.soch.user.username %}" class="mt-2 flex items-center gap-3 rounded-xl {% if poll.soch.same %}bg-pink-50{% else %}bg-violet-50{% endif %} px-3.5 py-3 hover:opacity-90">
+      {% include "partials/avatar.html" with person=poll.soch.user size="sm" %}
+      <p class="text-sm min-w-0">
+        {% if poll.soch.same %}💞 Aapke soch-jodidaar <b>{{ poll.soch.user.first_name|default:poll.soch.user.display_name }}</b> ({{ poll.soch.pct }}% match) ne bhi yahi chuna
+        {% else %}😮 Ulta! Aapke soch-jodidaar <b>{{ poll.soch.user.first_name|default:poll.soch.user.display_name }}</b> ({{ poll.soch.pct }}% match) ne yahan <b class="o{{ poll.soch.their_n }} oc-text">{{ poll.soch.their_text }}</b> chuna{% endif %}
+      </p>
+    </a>
+  {% endif %}
+
+  {% if insight %}
+    <div class="mt-2 rounded-xl bg-night text-white px-4 py-3.5 flex items-center gap-3">
+      <span class="text-amber-300 shrink-0">{% icon 'flame' 26 %}</span>
+      <div>
+        <p class="font-display text-lg font-bold leading-tight">{{ insight.pct }}% log aapke saath hain</p>
+        <p class="text-sm text-orange-200 mt-0.5">{% if insight.friends_same %}Aapke {{ insight.friends_same }} dost{% if insight.friends_same == 1 %} ne{% else %}on ne{% endif %} bhi yahi chuna.{% else %}Abhi tak aapke kisi dost ne ye nahi chuna.{% endif %}{% if user.current_streak %} Streak: {{ user.current_streak }} din.{% endif %}</p>
+      </div>
+    </div>
+    {% if is_htmx %}<b id="streak-count" hx-swap-oob="true" class="font-display text-lg">{{ user.current_streak }}</b>{% endif %}
+  {% endif %}
+
+  {% if jhatpat %}
+    <div class="mt-4 flex items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3">
+      <span class="font-display text-lg font-bold text-amber-800">{% if combo >= 3 %}🔥 {{ combo }}x combo!{% else %}⚡ Combo {{ combo }}{% endif %}</span>
+      <span class="text-sm text-amber-800">Agla sawaal aa raha hai...</span>
+    </div>
+    <div hx-get="{% url 'jhatpat' %}" hx-trigger="load delay:2200ms" hx-target="#jhatpat" hx-swap="innerHTML"></div>
+  {% elif poll.can_change %}<p class="mt-2.5 text-xs text-muted">Kisi aur option pe tap karke 5 minute tak raay badal sakte hain.</p>{% endif %}
+{% else %}
+  <div class="space-y-2">
+    {% for r in poll.rows %}
+      {% tr r.option "text" as ot %}
+      {% if user.is_authenticated %}
+        <button type="button" class="opt-btn o{{ r.n }}" hx-post="{% url 'vote' poll.id %}" hx-vals='{"option": "{{ r.option.id }}"{% if jhatpat %}, "mode": "jhatpat"{% endif %}}'
+                hx-target="#poll-{{ poll.id }}-body" hx-disabled-elt="this"><span class="letter">{{ r.letter }}</span><span>{{ ot.text }}</span></button>
+      {% else %}
+        <a href="{% url 'login' %}?next={{ poll.get_absolute_url|urlencode }}" class="opt-btn o{{ r.n }}"><span class="letter">{{ r.letter }}</span><span>{{ ot.text }}</span></a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% if poll.jung %}
+    <p class="mt-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900">
+      💥 <b>Jung chhidi hai!</b> {{ poll.jung.a_label }} aur {{ poll.jung.b_label }} ki raay ulti hai. Raay dekar dekho kaun kis taraf hai.
+    </p>
+  {% endif %}
+  <p class="mt-3 text-sm text-muted flex items-center gap-1.5">{% icon 'users' 16 %}
+    {% if user.is_authenticated %}Raay dein aur dekhein desh, aapka shehar aur aapke dost kya sochte hain
+    {% else %}<span><a class="text-accent font-semibold" href="{% url 'login' %}?next={{ poll.get_absolute_url|urlencode }}">Login karein</a> aur raay dekar poora nateeja dekhein</span>{% endif %}</p>
+{% endif %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}{% load raay %}
+{% block title %}Charcha - Chaupaal{% endblock %}
+{% block description %}Chai ki dukaan, nukkad, chaupal: yahan log baith ke desh-duniya ki charcha karte hain.{% endblock %}
+{% block content %}
+  <div>
+    <div class="kicker text-accent">☕ Charcha · Live</div>
+    <h1 class="font-display text-3xl font-bold mt-1 leading-tight">Baitho, chai piyo, charcha karo</h1>
+    <p class="text-muted mt-1">Jaise nukkad ki chai ki dukaan pe hoti hai, waise hi. Apne shehar ki chaupal mein, ya kisi garam mudde ki baithak mein.</p>
+  </div>
+
+  {% if my_room %}
+    <a href="{{ my_room.get_absolute_url }}" class="mt-5 block rounded-[16px] bg-night text-white p-5 sm:p-6 hover:opacity-[.97]">
+      <div class="kicker text-orange-200">Aapke shehar ki chaupal</div>
+      <p class="mt-1 font-display text-2xl sm:text-3xl font-bold">☕ {{ my_room.name }}</p>
+      <p class="mt-1 text-orange-200 text-sm"><span class="live-dot mr-1.5"></span>{% if my_present %}{{ my_present }} log abhi baithe hain{% else %}Abhi khaali hai, pehle aap baithiye{% endif %}</p>
+      <span class="mt-4 btn btn-light">Chaupal mein baitho {% icon 'chevron' 18 %}</span>
+    </a>
+  {% elif not user.is_authenticated %}
+    <a href="{% url 'login' %}?next=/chaupal/" class="mt-5 block rounded-[16px] bg-night text-white p-5 hover:opacity-[.97]">
+      <p class="font-display text-xl font-bold">Apne shehar ki chaupal mein baithiye</p>
+      <span class="mt-3 btn btn-light">Login karein</span>
+    </a>
+  {% endif %}
+
+  {% if live %}
+    <section class="mt-6">
+      <h2 class="font-display text-xl font-bold">🔥 Abhi garam baithak</h2>
+      <div class="mt-3 space-y-2">
+        {% for r in live %}
+          <a href="{{ r.get_absolute_url }}" class="card p-4 flex items-start gap-3 hover:border-ink">
+            <span class="text-2xl leading-none mt-0.5" aria-hidden="true">{{ r.emoji }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-semibold leading-snug">{{ r.name }}</span>
+              {% if r.last_msg %}<span class="block text-sm text-muted truncate mt-0.5"><b class="text-ink font-semibold">{{ r.last_msg.author.first_name|default:r.last_msg.author.display_name }}:</b> {% if r.last_msg.kind == 'voice' %}🎙️ Awaaz bheji{% elif r.last_msg.kind == 'haath' %}✋ {{ r.last_msg.text }}{% else %}{{ r.last_msg.text }}{% endif %}</span>{% endif %}
+            </span>
+            <span class="shrink-0 text-xs font-semibold {% if r.present %}text-live{% else %}text-muted{% endif %}">{% if r.present %}{{ r.present }} baithe{% else %}{{ r.last_active|ago }}{% endif %}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="mt-6">
+    <h2 class="font-display text-xl font-bold">🗣️ Topic ke adde</h2>
+    <div class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+      {% for r in topic_rooms %}
+        <a href="{{ r.get_absolute_url }}" class="card p-4 hover:border-ink">
+          <span class="block font-semibold">{{ r.name }}</span>
+          <span class="block text-xs mt-0.5 {% if r.present %}text-live font-semibold{% else %}text-muted{% endif %}">{% if r.present %}{{ r.present }} baithe hain{% else %}Baitho, baat shuru karo{% endif %}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="mt-6">
+    <h2 class="font-display text-xl font-bold">🏘️ Doosre shehron ki chaupal</h2>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {% for c in cities %}<a href="{% url 'chaupal_city' c %}" class="chip min-h-9 px-3">{{ c }}</a>{% endfor %}
+    </div>
+  </section>
+{% endblock %}

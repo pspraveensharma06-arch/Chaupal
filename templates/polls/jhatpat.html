@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load raay %}
+{% block title %}Jhatpat mode - Chaupaal{% endblock %}
+{% block content %}
+  <div class="flex items-end justify-between gap-3">
+    <div>
+      <div class="kicker text-accent inline-flex items-center gap-1">{% icon 'zap' 14 %} Jhatpat mode</div>
+      <h1 class="font-display text-3xl font-bold mt-1">Tap karo, raay do, aage badho</h1>
+      <p class="text-sm text-muted mt-1">Lagataar raay do aur combo badhao. Skip karoge toh combo toot jayega.</p>
+    </div>
+  </div>
+  <div id="jhatpat" class="mt-5">
+    {% include "polls/_jhatpat_card.html" %}
+  </div>
+{% endblock %}

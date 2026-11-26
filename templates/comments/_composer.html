@@ -1,0 +1,42 @@
+{% load raay %}{% comment %}Comment / reply box with quick replies, animated stickers, voice reply and voice typing.
+   Needs: poll_id; optional: parent, placeholder{% endcomment %}
+<form hx-post="{% url 'add_comment' poll_id %}" hx-target="#comments" hx-swap="outerHTML"
+      x-data="{ text: '', stickers: false }" @htmx:after-request="if ($event.detail.successful) { text = ''; stickers = false }"
+      class="space-y-2">
+  {% if parent %}<input type="hidden" name="parent" value="{{ parent }}">{% endif %}
+  <div class="flex gap-2 items-start">
+    {% if not parent %}<span class="hidden sm:block">{% include "partials/avatar.html" with person=user %}</span>{% endif %}
+    <div class="flex-1 rounded-xl border border-line bg-white focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
+      <textarea name="text" x-model="text" rows="{% if parent %}1{% else %}2{% endif %}" maxlength="500" data-mic-target
+                class="block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[15px] placeholder:text-stone-400 focus:outline-none"
+                placeholder="{{ placeholder|default:'Apni baat rakhein...' }}"></textarea>
+      <div class="flex items-center gap-0.5 px-1.5 pb-1.5">
+        <button type="button" class="btn btn-ghost px-2.5 text-xs" @click="stickers = !stickers" :class="stickers && 'text-accent bg-accent-light'">{% icon 'sticker' 18 %}<span class="hidden sm:inline">Sticker</span></button>
+        <button type="button" class="btn btn-ghost px-2.5 text-xs awaaz-btn" data-record data-url="{% url 'add_comment' poll_id %}" data-target="#comments"
+                title="Awaaz mein jawab (1 minute tak)"><span aria-hidden="true">🎙️</span><span data-record-label>Awaaz</span></button>
+        <button type="button" class="btn btn-ghost px-2.5 text-xs" data-mic hidden title="Bolkar likhein (text ban jayega)">{% icon 'mic' 18 %}<span class="hidden sm:inline" data-mic-label>Bolkar likhein</span></button>
+        <span class="ml-auto text-[11px] text-muted tabular-nums pr-1" x-text="text.length ? text.length + '/500' : ''"></span>
+        <button class="btn btn-primary px-3 min-h-10" :disabled="!text.trim()" aria-label="Bhejein">{% icon 'send' 18 %}</button>
+      </div>
+    </div>
+  </div>
+  <p class="hidden rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-live {% if not parent %}sm:ml-12{% endif %}" data-record-status></p>
+
+  {# Jhatpat jawab: one tap fills the box #}
+  <div class="flex gap-1.5 overflow-x-auto [scrollbar-width:none] {% if not parent %}sm:pl-12{% endif %}">
+    {% for q in quick_replies %}
+      <button type="button" class="shrink-0 min-h-9 px-3 rounded-full border border-line bg-white text-xs font-semibold text-muted hover:border-accent hover:text-accent"
+              @click="text = '{{ q|escapejs }}'; $nextTick(() => $root.querySelector('textarea').focus())">{{ q }}</button>
+    {% endfor %}
+  </div>
+
+  {# Animated stickers: tapping one posts it straight away #}
+  <div x-show="stickers" x-cloak x-transition class="grid grid-cols-3 sm:grid-cols-4 gap-2 rounded-xl bg-stone-50 border border-line p-2 {% if not parent %}sm:ml-12{% endif %}">
+    {% for key, emoji, caption, anim in stickers %}
+      <button name="sticker" value="{{ key }}" class="sticker-pick group" title="{{ caption }}">
+        <span class="text-3xl leading-none group-hover:scale-125 transition-transform">{{ emoji }}</span>
+        <span class="text-[11px] font-semibold leading-tight text-center">{{ caption }}</span>
+      </button>
+    {% endfor %}
+  </div>
+</form>

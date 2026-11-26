@@ -1,0 +1,47 @@
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://raay:raay@postgres:5432/raay
+    REDIS_URL: redis://redis:6379/0
+  volumes:
+    - .:/app
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: raay
+      POSTGRES_USER: raay
+      POSTGRES_PASSWORD: raay
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U raay"]
+      interval: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  web:
+    <<: *app
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+
+  celery-worker:
+    <<: *app
+    command: celery -A raay worker -l info
+
+  celery-beat:
+    <<: *app
+    command: celery -A raay beat -l info
+
+volumes:
+  pgdata:

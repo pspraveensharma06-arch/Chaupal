@@ -1,0 +1,26 @@
+{% extends "pages/_legal.html" %}
+{% block title %}Privacy Policy - Chaupaal{% endblock %}
+{% block legal %}
+<h1 class="font-display text-2xl font-bold">Privacy Policy</h1>
+<p>Ye policy batati hai ki Chaupaal kaunsa data leta hai aur kyon. Ye Digital Personal Data Protection Act, 2023 aur IT Rules, 2021 ko dhyan mein rakhkar likhi gayi hai.</p>
+<h2>Hum kya lete hain</h2>
+<ul>
+  <li><b>Login:</b> mobile number (OTP ke liye) ya Google account ka naam, email aur photo.</li>
+  <li><b>Profile:</b> naam, shehar, umar ka group, bhasha.</li>
+  <li><b>Gatividhi:</b> aapke sawaal, raay, comment, likes, follow aur reports.</li>
+  <li><b>Technical:</b> IP address aur browser ki jaankari (suraksha aur rate limit ke liye).</li>
+</ul>
+<h2>Kyon</h2>
+<ul>
+  <li>Login aur account chalane ke liye.</li>
+  <li>Shehar aur umar ke hisaab se <i>anonymous</i> nateeje dikhane ke liye. Aapki vyaktigat raay kisi ko nahi dikhti.</li>
+  <li>Spam, gaali aur galat istemaal rokne ke liye.</li>
+  <li>Agar aap chunein to raat 8 baje Aaj Ka Sawaal ka reminder bhejne ke liye.</li>
+</ul>
+<h2>Kisko dete hain</h2>
+<p>Hum aapka data bechte nahi. SMS provider (OTP ke liye), hosting aur anuvaad seva (Bhashini) ke saath sirf zaroori data share hota hai. Kanoon ke tahat maangne par sarkari agencies ko.</p>
+<h2>Aapke adhikaar</h2>
+<p>Aap apna data dekh, sudhaar aur account delete karwa sakte hain. Iske liye <a class="text-accent underline" href="{% url 'grievance' %}">Grievance Officer</a> ko likhein.</p>
+<h2>Kab tak rakhte hain</h2>
+<p>Jab tak account active hai. Account delete karne par 30 din mein data hata diya jaata hai, siwaay jo kanoon ke tahat rakhna zaroori ho.</p>
+{% endblock %}

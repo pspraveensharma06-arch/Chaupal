@@ -1,0 +1,115 @@
+{% extends "base.html" %}{% load raay %}
+{% block title %}Sawaal poocho - Chaupaal{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" novalidate class="space-y-5"
+      x-data="{
+        q: '{{ form.question.value|default:''|escapejs }}',
+        opts: Array({% if form.option4.value %}4{% elif form.option3.value %}3{% else %}2{% endif %}).fill(''),
+        preview: '',
+        pick(e) { const f = e.target.files[0]; this.preview = f ? URL.createObjectURL(f) : ''; }
+      }">
+  {% csrf_token %}
+
+  <section class="rounded-[20px] bg-accent-light border border-orange-200 p-5 sm:p-6 flex items-center gap-4">
+    <span class="shrink-0 w-16 h-16 rounded-2xl bg-accent text-white inline-flex items-center justify-center rotate-[-8deg]">{% icon 'megaphone' 34 %}</span>
+    <div>
+      <h1 class="font-display text-2xl font-bold leading-tight">Apna sawaal poochhein!</h1>
+      <p class="text-sm text-muted mt-0.5">Poore desh se raay lein. Aaj aap {{ left_today }} aur sawaal pooch sakte hain.</p>
+    </div>
+  </section>
+
+  {% if form.non_field_errors %}<div class="rounded-xl bg-red-50 text-red-700 text-sm p-3" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+  <div class="card p-5 sm:p-6 space-y-6">
+    <div>
+      <label class="label" for="id_question">Aapka sawaal <span class="text-accent">*</span></label>
+      <textarea id="id_question" name="question" rows="3" maxlength="150" required class="field resize-none" x-model="q"
+                placeholder="Jaise: Kya Bharat mein One Nation One Election laagu hona chahiye?"></textarea>
+      <div class="flex justify-between text-xs mt-1"><span class="text-red-600">{{ form.question.errors|join:" " }}</span><span class="text-muted tabular-nums" x-text="q.length + '/150'"></span></div>
+    </div>
+
+    <fieldset>
+      <legend class="label">Category chunein <span class="text-accent">*</span></legend>
+      <div class="flex flex-wrap gap-2">
+        {% for t in form.fields.topic.queryset %}
+          <label class="relative">
+            <input type="radio" name="topic" value="{{ t.id }}" class="peer sr-only" required {% if form.topic.value|stringformat:'s' == t.id|stringformat:'s' %}checked{% endif %}>
+            <span class="pick-chip">{{ t.name }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      <p class="errorlist">{{ form.topic.errors|join:" " }}</p>
+    </fieldset>
+
+    <fieldset>
+      <legend class="label">Vikalp jodein <span class="text-accent">*</span></legend>
+      <div class="space-y-2">
+        <div class="flex items-center gap-2">
+          <input name="option1" maxlength="80" required class="field" placeholder="Vikalp 1" value="{{ form.option1.value|default:'' }}">
+        </div>
+        <div class="flex items-center gap-2">
+          <input name="option2" maxlength="80" required class="field" placeholder="Vikalp 2" value="{{ form.option2.value|default:'' }}">
+        </div>
+        <div class="flex items-center gap-2" x-show="opts.length >= 3" x-cloak>
+          <input name="option3" maxlength="80" class="field" placeholder="Vikalp 3 (optional)" value="{{ form.option3.value|default:'' }}" x-ref="o3">
+          <button type="button" class="btn btn-ghost px-3" aria-label="Vikalp 3 hatayein" @click="$refs.o3.value = $refs.o4 ? $refs.o4.value : ''; if ($refs.o4) $refs.o4.value = ''; opts.pop()">{% icon 'trash' 18 %}</button>
+        </div>
+        <div class="flex items-center gap-2" x-show="opts.length >= 4" x-cloak>
+          <input name="option4" maxlength="80" class="field" placeholder="Vikalp 4 (optional)" value="{{ form.option4.value|default:'' }}" x-ref="o4">
+          <button type="button" class="btn btn-ghost px-3" aria-label="Vikalp 4 hatayein" @click="$refs.o4.value=''; opts.pop()">{% icon 'trash' 18 %}</button>
+        </div>
+        <button type="button" class="w-full min-h-11 rounded-xl border-2 border-dashed border-line text-sm font-semibold text-muted hover:border-accent hover:text-accent"
+                x-show="opts.length < 4" @click="opts.push('')">{% icon 'plus' 16 %} Vikalp jodein</button>
+      </div>
+    </fieldset>
+
+    <div>
+      <span class="label">Photo (optional)</span>
+      <label class="block cursor-pointer rounded-2xl border-2 border-dashed border-line bg-page hover:border-accent overflow-hidden">
+        <input type="file" name="image" accept="image/*" class="sr-only" @change="pick">
+        <template x-if="preview"><img :src="preview" alt="Chuni hui photo" class="w-full max-h-64 object-cover"></template>
+        <span x-show="!preview" class="flex flex-col items-center justify-center gap-1 py-8 text-muted">
+          {% icon 'camera' 26 %}<span class="text-sm font-semibold">Photo lagayein, sawaal zyada log dekhenge</span><span class="text-xs">4 MB tak</span>
+        </span>
+      </label>
+      <p class="errorlist">{{ form.image.errors|join:" " }}</p>
+    </div>
+
+    <fieldset>
+      <legend class="label">Avadhi chunein</legend>
+      <div class="flex flex-wrap gap-2">
+        {% for v, l in form.fields.duration.choices %}
+          <label class="relative">
+            <input type="radio" name="duration" value="{{ v }}" class="peer sr-only" {% if form.duration.value|default:'7d' == v %}checked{% endif %}>
+            <span class="pick-chip">{{ l }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <label class="flex items-center gap-3 min-h-11 cursor-pointer">
+      <input type="checkbox" name="allow_comments" class="w-5 h-5 accent-[#F26B1D]" {% if form.is_bound %}{% if form.allow_comments.value %}checked{% endif %}{% else %}checked{% endif %}>
+      <span class="font-semibold">Comments ki anumati dein</span>
+    </label>
+
+    <details class="rounded-xl bg-page px-4 py-3">
+      <summary class="cursor-pointer font-semibold text-sm min-h-8 flex items-center">Aur options (shehar, bhasha)</summary>
+      <div class="mt-3 grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="label" for="id_city">Shehar (optional)</label>
+          <input id="id_city" name="city" list="city-list" class="field" placeholder="Sab ke liye" value="{{ form.city.value|default:'' }}">
+        </div>
+        <div>
+          <label class="label" for="id_lang">Bhasha</label>
+          <select id="id_lang" name="lang" class="field">
+            {% for v, l in form.fields.lang.choices %}<option value="{{ v }}" {% if form.lang.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <p class="text-xs text-muted px-1">Sawaal poochkar aap hamari <a href="{% url 'terms' %}" class="underline">sharton</a> se sehmat hain. Nafrat, gaali ya jhoothi khabar wale sawaal hata diye jayenge.</p>
+  <button class="btn btn-primary w-full min-h-14 text-base rounded-2xl">🚀 Sawaal publish karein</button>
+</form>
+{% endblock %}

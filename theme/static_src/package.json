@@ -1,0 +1,13 @@
+{
+  "name": "raay-theme",
+  "private": true,
+  "scripts": {
+    "start": "tailwindcss -i ./src/styles.css -o ../static/css/dist/styles.css --watch",
+    "build": "tailwindcss -i ./src/styles.css -o ../static/css/dist/styles.css --minify",
+    "dev": "npm run start"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "tailwindcss": "^4.1.0"
+  }
+}

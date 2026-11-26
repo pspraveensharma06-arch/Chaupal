@@ -1,0 +1,17 @@
+{% load raay %}<div id="otp-box" class="space-y-3">
+  <form hx-post="{% url 'otp_verify' %}" hx-target="#otp-box" hx-swap="outerHTML" class="space-y-3">
+    <input type="hidden" name="next" value="{{ next }}">
+    <input type="hidden" name="phone" value="{{ phone }}">
+    <label class="label" for="code">{{ phone }} pe aaya 6 digit OTP daalein</label>
+    <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required autofocus
+           class="field text-center text-xl tracking-[0.5em] font-display" placeholder="------">
+    {% if error %}<p class="text-sm text-red-600" role="alert">{{ error }}</p>{% endif %}
+    {% if info %}<p class="text-sm text-muted">{{ info }}</p>{% endif %}
+    <button class="btn btn-primary w-full min-h-12">{% icon 'check' 18 %} Login karein</button>
+  </form>
+  <form hx-post="{% url 'otp_send' %}" hx-target="#otp-box" hx-swap="outerHTML">
+    <input type="hidden" name="next" value="{{ next }}">
+    <input type="hidden" name="phone" value="{{ phone }}">
+    <button class="btn btn-ghost w-full">OTP dobara bhejein</button>
+  </form>
+</div>

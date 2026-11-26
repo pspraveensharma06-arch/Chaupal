@@ -1,0 +1,50 @@
+{% load raay %}{% tr c "text" as ct %}
+<div id="c-{{ c.id }}" class="flex gap-3 scroll-mt-24" x-data="{ reply: false, showOrig: false }">
+  <a href="{% url 'profile' c.author.username %}" class="shrink-0">{% include "partials/avatar.html" with person=c.author size="sm" %}</a>
+  <div class="min-w-0 flex-1">
+    <div class="text-sm flex items-center gap-x-1.5 gap-y-0.5 flex-wrap"><a href="{% url 'profile' c.author.username %}" class="font-semibold hover:underline">{{ c.author.display_name }}</a>
+      {% if c.stance %}<span class="o{{ c.stance.n }} ot-bg oc-text rounded-md px-1.5 py-0.5 text-[11px] font-bold" title="Inhone '{{ c.stance.text }}' ko raay di">{{ c.stance.text|truncatechars:22 }}</span>{% endif %}
+      <span class="text-muted text-xs">{{ c.created_at|ago }}</span></div>
+
+    {# quote of the exact comment being answered #}
+    {% if c.reply_to %}
+      <a href="#c-{{ c.reply_to_id }}" class="reply-quote">
+        <span class="font-semibold">↪ {{ c.reply_to.author.first_name|default:c.reply_to.author.display_name }}</span>
+        <span class="truncate">{% if c.reply_to.audio %}🎙️ Awaaz ({{ c.reply_to.audio_seconds }}s){% elif c.reply_to.sticker_info %}{{ c.reply_to.sticker_info.emoji }} {{ c.reply_to.sticker_info.caption }}{% else %}{{ c.reply_to.text|truncatechars:70 }}{% endif %}</span>
+      </a>
+    {% endif %}
+
+    {% with s=c.sticker_info %}{% if s %}
+      <div class="sticker anim-{{ s.anim }} mt-1.5">
+        <span class="sticker-emoji" aria-hidden="true">{{ s.emoji }}</span>
+        <span class="sticker-caption">{{ s.caption }}</span>
+      </div>
+    {% endif %}{% endwith %}
+    {% if c.audio %}
+      <div class="awaaz mt-1.5">
+        <span class="awaaz-icon" aria-hidden="true">🎙️</span>
+        <audio controls preload="none" src="{{ c.audio.url }}" class="h-9 w-[210px] max-w-full"></audio>
+        <span class="text-xs font-semibold text-accent tabular-nums">{{ c.audio_seconds }}s</span>
+      </div>
+    {% endif %}
+    {% if c.text %}
+      <p class="text-[15px] mt-0.5 break-words whitespace-pre-line"><span x-show="!showOrig">{{ ct.text }}</span>{% if ct.is_translated %}<span x-show="showOrig" x-cloak>{{ ct.original }}</span>{% endif %}</p>
+    {% endif %}
+
+    <div class="flex items-center gap-1 mt-1.5 text-muted flex-wrap">
+      {% include "comments/_reactions.html" with obj=c kind="comment" %}
+      {% if user.is_authenticated and poll.allow_comments %}
+        <button type="button" class="btn btn-ghost px-2.5 text-xs" @click="reply = !reply">{% icon 'reply' 16 %} Jawab</button>
+      {% endif %}
+      {% if ct.is_translated %}<button type="button" class="btn btn-ghost px-2.5 text-xs" @click="showOrig = !showOrig" x-text="showOrig ? 'Anuvaad' : 'Original dekhein'">Original dekhein</button>{% endif %}
+      {% include "moderation/_report_btn.html" with kind="comment" obj=c %}
+    </div>
+    {% if user.is_authenticated and poll.allow_comments %}
+      <div x-show="reply" x-cloak class="mt-2">
+        {% with ph=c.author.first_name|default:c.author.display_name|add:" ko jawab dein..." %}
+          {% include "comments/_composer.html" with poll_id=c.poll_id parent=c.id placeholder=ph %}
+        {% endwith %}
+      </div>
+    {% endif %}
+  </div>
+</div>

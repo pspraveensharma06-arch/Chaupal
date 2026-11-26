@@ -1,0 +1,4 @@
+{% load raay %}<button id="follow-btn" hx-post="{% url 'follow_toggle' person.username %}" hx-swap="outerHTML"
+  class="btn {% if is_following %}btn-outline{% else %}btn-primary{% endif %}">
+  {% if is_following %}{% icon 'check' 18 %} Following{% else %}{% icon 'users' 18 %} Follow{% endif %}
+</button>{% if followers is not None and request.method == "POST" %}<span id="follower-count" hx-swap-oob="true" class="font-display text-xl font-bold">{{ followers|compact }}</span>{% endif %}

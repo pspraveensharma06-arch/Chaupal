@@ -1,0 +1,27 @@
+{% load raay %}<div id="comments" class="mt-4" x-data="{ side: 'all' }">
+  {% if comment_error %}<p class="text-sm font-medium text-red-600 mb-3" role="alert">{{ comment_error }}</p>{% endif %}
+
+  {% if comments %}
+    <div class="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label="Paksh-Vipaksh">
+      <button type="button" class="pill" :class="side === 'all' && 'active'" @click="side = 'all'">Sab ({{ comments|length }})</button>
+      {% for n, text, oid, count in sides %}{% if count %}
+        <button type="button" class="pill o{{ n }}" :class="side === '{{ oid }}' && 'active'" @click="side = '{{ oid }}'">
+          <span class="w-2 h-2 rounded-full oc-bg"></span>{{ text|truncatechars:20 }} wale ({{ count }})
+        </button>
+      {% endif %}{% endfor %}
+    </div>
+  {% endif %}
+
+  {% for c in comments %}
+    <div class="py-3 border-b border-line last:border-0" x-show="side === 'all' || side === '{{ c.stance.option_id|default:'none' }}'">
+      {% include "comments/_comment.html" with c=c can_reply=True %}
+      {% if c.children %}
+        <div class="mt-2 ml-12 space-y-3 border-l-2 border-line pl-4">
+          {% for r in c.children %}{% include "comments/_comment.html" with c=r can_reply=False %}{% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="text-sm text-muted py-4">Abhi charcha shuru nahi hui. Pehli baat aap rakhiye.</p>
+  {% endfor %}
+</div>

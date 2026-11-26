@@ -1,0 +1,178 @@
+{% extends "base.html" %}{% load raay %}
+{% block title %}{{ person.display_name }} - Chaupaal{% endblock %}
+{% block content %}
+<section class="card p-5 sm:p-6">
+  <div class="flex items-start gap-4 flex-wrap sm:flex-nowrap">
+    {% include "partials/avatar.html" with person=person size="lg" %}
+    <div class="flex-1 min-w-0">
+      <h1 class="font-display text-2xl font-bold leading-tight break-words">{{ person.display_name }}</h1>
+      <p class="mt-1 text-sm text-muted flex items-center gap-1 flex-wrap">{% if person.city %}{% icon 'pin' 14 %}{{ person.city }} ·{% endif %} {{ person.date_joined|date:"M Y" }} se</p>
+    </div>
+    {% if user.is_authenticated and user != person %}
+      {% include "accounts/_follow_btn.html" %}
+    {% elif user == person %}
+      <a href="{% url 'settings' %}" class="btn btn-outline">{% icon 'settings' 18 %}<span class="hidden sm:inline">Settings</span></a>
+    {% endif %}
+  </div>
+  <dl class="mt-5 grid grid-cols-4 gap-2 text-center">
+    <div class="rounded-xl bg-page p-3"><dt class="text-xs text-muted">Sawaal</dt><dd class="font-display text-xl font-bold">{{ polls_count|compact }}</dd></div>
+    <div class="rounded-xl bg-page p-3"><dt class="text-xs text-muted">Raay di</dt><dd class="font-display text-xl font-bold">{{ votes_count|compact }}</dd></div>
+    <div class="rounded-xl bg-page p-3"><dt class="text-xs text-muted">Streak</dt><dd class="font-display text-xl font-bold flex items-center justify-center gap-1">{{ person.current_streak }}{% icon 'flame' 16 'text-accent' %}</dd></div>
+    <div class="rounded-xl bg-page p-3"><dt class="text-xs text-muted">Followers</dt><dd class="font-display text-xl font-bold" id="follower-count">{{ followers|compact }}</dd></div>
+  </dl>
+  <p class="mt-3 text-sm text-muted">{{ following }} logon ko follow karte hain</p>
+  {% if user == person %}
+    <form method="post" action="{% url 'logout' %}" class="mt-3 lg:hidden">{% csrf_token %}<button class="btn btn-ghost -ml-3">{% icon 'logout' 18 %} Logout</button></form>
+  {% endif %}
+</section>
+
+{# Soch milao #}
+{% if soch.between %}
+  <section class="mt-4 card p-5 sm:p-6 border-pink-200">
+    <div class="kicker text-pink-700">💞 Soch milao</div>
+    {% if soch.between.pct is not None %}
+      <div class="mt-2 flex items-end justify-between gap-4">
+        <p class="font-display text-xl font-bold leading-tight">Aapki aur {{ person.first_name|default:person.display_name }} ki soch
+          {% if soch.between.pct >= 75 %}kaafi milti hai{% elif soch.between.pct >= 45 %}aadhi-aadhi milti hai{% else %}bilkul ulti hai{% endif %}</p>
+        <div class="font-display text-4xl font-bold text-pink-600 tabular-nums">{{ soch.between.pct }}%</div>
+      </div>
+      <div class="mt-3 h-2.5 rounded-full bg-pink-50 overflow-hidden"><div class="h-full rounded-full bg-pink-500" style="width: {{ soch.between.pct }}%"></div></div>
+      <p class="mt-1.5 text-xs text-muted">{{ soch.between.common }} common sawaalon ke hisaab se</p>
+      {% if soch.between.fights %}
+        <h3 class="mt-4 font-display font-bold">⚡ Yahan aap dono bhid gaye</h3>
+        <ul class="mt-2 space-y-2">
+          {% for f in soch.between.fights %}
+            <li><a href="{{ f.poll.get_absolute_url }}" class="block rounded-xl bg-stone-50 p-3 hover:bg-stone-100">
+              <p class="text-sm font-semibold">{{ f.poll.question }}</p>
+              <p class="mt-1 text-xs"><span class="text-accent font-bold">Aap: {{ f.mine }}</span> <span class="text-muted">vs</span> <span class="text-amber-700 font-bold">{{ person.first_name|default:"Woh" }}: {{ f.theirs }}</span></p>
+            </a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% else %}
+      <p class="mt-2 text-sm text-muted">Abhi aap dono ne sirf {{ soch.between.common }} common sawaalon pe raay di hai. 3 hone pe pata chalega soch kitni milti hai.</p>
+    {% endif %}
+  </section>
+{% elif user == person %}
+  <section class="mt-4 card p-5 sm:p-6">
+    <div class="kicker text-pink-700">💞 Soch milao</div>
+    {% if soch.jodidaar %}
+      <h3 class="mt-1 font-display text-lg font-bold">Aapke soch-jodidaar</h3>
+      <div class="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {% for m in soch.jodidaar %}
+          <a href="{% url 'profile' m.user.username %}" class="rounded-xl bg-pink-50 p-3 text-center hover:bg-pink-100">
+            <div class="flex justify-center">{% include "partials/avatar.html" with person=m.user %}</div>
+            <div class="mt-1.5 text-sm font-semibold truncate">{{ m.user.first_name|default:m.user.display_name }}</div>
+            <div class="font-display text-lg font-bold text-pink-600">{{ m.pct }}%</div>
+          </a>
+        {% endfor %}
+      </div>
+      {% if soch.ulti %}
+        <h3 class="mt-4 font-display font-bold">⚡ Sabse ulti soch</h3>
+        <div class="mt-2 space-y-1">
+          {% for m in soch.ulti %}
+            <a href="{% url 'profile' m.user.username %}" class="flex items-center gap-3 rounded-xl p-2 hover:bg-stone-50">
+              {% include "partials/avatar.html" with person=m.user size="sm" %}
+              <span class="flex-1 text-sm font-semibold">{{ m.user.display_name }}</span>
+              <span class="text-sm font-bold text-violet-700">sirf {{ m.pct }}% match</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% else %}
+      <p class="mt-2 text-sm text-muted">Thode aur sawaalon pe raay dijiye. Phir dikhega kiski soch aapse sabse zyada milti hai, aur kiski bilkul ulti.</p>
+    {% endif %}
+  </section>
+{% endif %}
+
+{# Raay Points, level, badges #}
+<section class="mt-4 card p-5 sm:p-6">
+  <div class="flex items-center gap-4">
+    <span class="text-5xl leading-none" aria-hidden="true">{{ game.level.emoji }}</span>
+    <div class="flex-1 min-w-0">
+      <div class="kicker text-muted">Level {{ game.level.number }}</div>
+      <div class="font-display text-2xl font-bold leading-tight">{{ game.level.name }}</div>
+      <div class="mt-2 h-2.5 rounded-full bg-stone-100 overflow-hidden"><div class="h-full rounded-full bg-accent" style="width: {{ game.level.progress }}%"></div></div>
+      {% if game.level.next_name %}<p class="mt-1 text-xs text-muted">{{ game.level.to_next }} points aur, phir <b class="text-ink">{{ game.level.next_name }}</b></p>{% endif %}
+    </div>
+    <div class="text-right shrink-0">
+      <div class="font-display text-3xl font-bold text-accent tabular-nums">{{ game.points|compact }}</div>
+      <div class="text-xs text-muted">Raay Points</div>
+    </div>
+  </div>
+  <h3 class="mt-5 font-display font-bold">Badges</h3>
+  <div class="mt-2 grid grid-cols-3 sm:grid-cols-5 gap-2">
+    {% for b in game.badges %}
+      <div class="rounded-xl border p-2.5 text-center {% if b.earned %}border-accent/30 bg-accent-light{% else %}border-line bg-stone-50 opacity-50 grayscale{% endif %}" title="{{ b.desc }}">
+        <div class="text-2xl leading-none" aria-hidden="true">{{ b.emoji }}</div>
+        <div class="mt-1 text-[11px] font-bold leading-tight">{{ b.name }}</div>
+        <div class="text-[10px] text-muted leading-tight mt-0.5">{% if b.earned %}Mil gaya!{% else %}{{ b.desc }}{% endif %}</div>
+      </div>
+    {% endfor %}
+  </div>
+  {% if game.rewards %}
+    <h3 class="mt-5 font-display font-bold">🏆 Trending inaam</h3>
+    <ul class="mt-2 divide-y divide-line rounded-xl border border-line">
+      {% for r in game.rewards %}
+        <li><a href="{{ r.poll.get_absolute_url }}" class="flex items-center gap-3 p-3 hover:bg-stone-50">
+          <span class="text-2xl leading-none">{{ r.medal }}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-semibold truncate">{{ r.poll.question }}</span>
+            <span class="block text-xs text-muted">{{ r.day|date:"j M Y" }} · #{{ r.rank }} trending · {{ r.votes }} raay</span>
+          </span>
+          <span class="font-display font-bold text-amber-700">+{{ r.points }}</span>
+        </a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <p class="mt-3 text-xs text-muted">Points: raay +1, comment +2, sawaal +5, streak ka har din +3, chaupal mein mili har chai +2, trending inaam +100 / +50 / +25</p>
+</section>
+
+{# Raay personality: mainstream meter #}
+<section class="mt-4 rounded-[16px] bg-night text-white p-5 sm:p-6">
+  <div class="kicker text-orange-200">Raay personality</div>
+  {% if personality.pct is not None %}
+    <div class="mt-2 flex items-end justify-between gap-4">
+      <div>
+        <p class="font-display text-2xl sm:text-3xl font-bold leading-tight">{{ personality.label }}</p>
+        <p class="text-sm text-orange-200 mt-1">{{ personality.blurb }}</p>
+      </div>
+      <div class="text-right shrink-0">
+        <div class="font-display text-4xl font-bold tabular-nums">{{ personality.pct }}%</div>
+        <div class="text-xs text-orange-200">baar majority ke saath</div>
+      </div>
+    </div>
+    <div class="mt-4">
+      <div class="h-2.5 rounded-full bg-white/15 overflow-hidden"><div class="h-full rounded-full bg-white" style="width: {{ personality.pct }}%"></div></div>
+      <div class="mt-1.5 flex justify-between text-[11px] font-semibold text-orange-200"><span>Alag soch</span><span>Santulit</span><span>Janta ki awaaz</span></div>
+    </div>
+  {% else %}
+    <p class="mt-2 font-display text-xl font-bold">Abhi pata nahi chala</p>
+    <p class="text-sm text-orange-200 mt-1">Kuch aur sawaalon pe raay dein, phir dikhega ki aap bheed ke saath chalte hain ya apni raah.</p>
+  {% endif %}
+  {% if personality.topics %}
+    <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+      <span class="text-orange-200">Pasandida topics:</span>
+      {% for name, n in personality.topics %}<span class="rounded-full bg-white/10 px-2.5 py-1 font-semibold">{{ name }} · {{ n }}</span>{% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+{% if saved %}
+  <h2 class="font-display text-lg font-semibold mt-6 mb-3">🔖 Saved sawaal</h2>
+  <div class="card divide-y divide-line">
+    {% for s in saved %}
+      <a href="{{ s.get_absolute_url }}" class="flex items-center gap-3 p-4 hover:bg-stone-50">
+        {% if s.image %}<img src="{{ s.image.url }}" alt="" class="w-14 h-14 rounded-xl object-cover shrink-0">{% endif %}
+        <span class="flex-1 min-w-0"><span class="block font-semibold">{{ s.question }}</span><span class="text-xs text-muted">{{ s.total|compact }} raay · {{ s.topic.name }}</span></span>
+        {% icon 'chevron' 18 'text-muted shrink-0' %}
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<h2 class="font-display text-lg font-semibold mt-6 mb-3">{% if user == person %}Aapke{% else %}{{ person.first_name|default:person.display_name }} ke{% endif %} sawaal</h2>
+<div class="space-y-4">
+  {% for poll in polls %}{% include "polls/_poll_card.html" %}{% empty %}<div class="card p-6 text-center text-muted">Abhi koi sawaal nahi poocha.</div>{% endfor %}
+</div>
+{% endblock %}

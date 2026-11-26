@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% load raay %}
+{% block title %}{{ poll.question }} - Chaupaal{% endblock %}
+{% block description %}{{ poll.total }} logon ne raay di. Aap kya sochte hain? {% for r in poll.rows %}{{ r.option.text }}{% if not forloop.last %} / {% endif %}{% endfor %}{% endblock %}
+{% block meta %}
+  <link rel="canonical" href="{{ share_url }}">
+  <meta property="og:site_name" content="Chaupaal">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="{{ poll.question }}">
+  <meta property="og:description" content="{{ poll.total }} logon ne raay di. Aapki raay kya hai?">
+  <meta property="og:url" content="{{ share_url }}">
+  <meta property="og:image" content="{{ og_image }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+{% block content %}
+  <a href="javascript:history.back()" class="btn btn-ghost -ml-3 mb-2">{% icon 'chevron' 18 'rotate-180' %} Wapas</a>
+  {% include "polls/_poll_card.html" %}
+
+  {% if poll.show_results and poll.total %}
+    <section class="card p-4 sm:p-5 mt-4" x-data="{ view: 'city' }">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h2 class="font-display text-xl font-bold">Kaun kya soch raha hai</h2>
+        <div class="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+          <button type="button" class="pill" :class="view === 'city' && 'active'" @click="view = 'city'">Shehar</button>
+          <button type="button" class="pill" :class="view === 'age' && 'active'" @click="view = 'age'">Umar</button>
+          <button type="button" class="pill" :class="view === 'area' && 'active'" @click="view = 'area'">🌾 Gaon-Shehar</button>
+        </div>
+      </div>
+      <div x-show="view === 'city'">{% include "polls/_breakdown.html" with groups=by_city %}</div>
+      <div x-show="view === 'age'" x-cloak>{% include "polls/_breakdown.html" with groups=by_age %}</div>
+      <div x-show="view === 'area'" x-cloak>{% include "polls/_breakdown.html" with groups=by_area %}</div>
+    </section>
+  {% endif %}
+
+  <section id="charcha" class="card p-4 sm:p-5 mt-4">
+    <h2 class="font-display text-xl font-bold">Charcha</h2>
+    <p class="text-sm text-muted mb-3">Har comment pe dikhta hai ki likhne wale ne kis taraf raay di</p>
+    {% if not poll.allow_comments %}
+      <p class="rounded-xl bg-stone-100 px-4 py-3 text-sm text-muted">🔒 Sawaal poochne wale ne is pe charcha band rakhi hai.</p>
+    {% elif user.is_authenticated %}
+      {% include "comments/_composer.html" with poll_id=poll.id %}
+    {% else %}
+      <p class="text-sm text-muted">Charcha mein hissa lene ke liye <a class="text-accent font-medium" href="{% url 'login' %}?next={{ request.path|urlencode }}">login karein</a>.</p>
+    {% endif %}
+    {% include "comments/_thread.html" %}
+  </section>
+
+  {% if similar %}
+    <section class="mt-6">
+      <h2 class="font-display text-lg font-semibold mb-3">Similar sawaal</h2>
+      <div class="card divide-y divide-line">
+        {% for s in similar %}
+          <a href="{{ s.get_absolute_url }}" class="flex items-center gap-3 p-4 hover:bg-stone-50">
+            <span class="flex-1 font-medium">{{ s.question }}</span>
+            <span class="text-xs text-muted shrink-0">{{ s.comment_count }} charcha</span>
+            {% icon 'chevron' 18 'text-muted shrink-0' %}
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

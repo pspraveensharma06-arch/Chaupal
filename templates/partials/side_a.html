@@ -1,0 +1,47 @@
+{% load raay %}
+{% if side_daily and url_name != 'home' and url_name != 'daily' %}
+  <a href="{% url 'daily' %}" class="block rounded-[16px] bg-night text-white p-5 hover:opacity-95">
+    <div class="kicker text-orange-200 inline-flex items-center gap-1.5">{% icon 'sun' 14 %} Aaj Ka Sawaal</div>
+    <p class="mt-2 font-display text-lg font-bold leading-snug">{{ side_daily.question }}</p>
+    <span class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-orange-200">Raay dein {% icon 'chevron' 16 %}</span>
+  </a>
+{% endif %}
+
+{% include "partials/race.html" %}
+
+{% if side_fights %}
+  <section class="card p-5">
+    <h2 class="font-display text-lg font-bold">🔥 Kaante ki takkar</h2>
+    <p class="text-xs text-muted mt-0.5">Jahan desh barabar bata hua hai</p>
+    <div class="mt-3 divide-y divide-line">
+      {% for f in side_fights %}
+        <a href="{{ f.poll.get_absolute_url }}" class="block py-3 group">
+          <p class="text-sm font-semibold leading-snug group-hover:text-accent">{{ f.poll.question }}</p>
+          <div class="mt-2 flex h-2 rounded-full overflow-hidden" aria-hidden="true">
+            <span class="o{{ f.a.n }} oc-bg" style="width: {{ f.a.pct }}%"></span><span class="flex-1 bg-stone-100"></span><span class="o{{ f.b.n }} oc-bg" style="width: {{ f.b.pct }}%"></span>
+          </div>
+          <div class="mt-1 flex justify-between gap-2 text-xs font-semibold">
+            <span class="o{{ f.a.n }} oc-text truncate">{{ f.a.option.text }} {{ f.a.pct }}%</span>
+            <span class="o{{ f.b.n }} oc-text truncate text-right">{{ f.b.pct }}% {{ f.b.option.text }}</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
+<section class="card p-5">
+  <h2 class="font-display text-lg font-bold mb-3">Topics</h2>
+  <div class="flex flex-wrap gap-2">
+    {% for t in side_topics %}
+      <a href="{{ t.get_absolute_url }}" class="chip hover:bg-orange-100">{% icon 'hash' 12 %}{{ t.name }}</a>
+    {% endfor %}
+  </div>
+</section>
+
+<nav class="text-xs text-muted flex flex-wrap gap-x-3 gap-y-1 px-1">
+  <a href="{% url 'terms' %}" class="hover:text-ink">Terms</a>
+  <a href="{% url 'privacy' %}" class="hover:text-ink">Privacy</a>
+  <a href="{% url 'grievance' %}" class="hover:text-ink">Grievance Officer</a>
+  <span>© Chaupaal</span>
+</nav>

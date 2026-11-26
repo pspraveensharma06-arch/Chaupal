@@ -1,0 +1,12 @@
+{% load raay %}{% if user.is_authenticated %}
+<div x-data="{ open: false }" class="relative" id="report-{{ kind }}-{{ obj.id }}">
+  <button type="button" class="btn btn-ghost px-3" @click="open = !open" :aria-expanded="open" aria-label="Report karein">{% icon 'flag' 16 %}</button>
+  <form x-show="open" x-cloak @click.outside="open = false" hx-post="{% url 'report' kind obj.id %}" hx-target="#report-{{ kind }}-{{ obj.id }}" hx-swap="outerHTML"
+        class="absolute right-0 bottom-12 z-20 w-60 card p-3 shadow-lg space-y-1">
+    <p class="text-sm font-semibold px-1 pb-1">Report kyon?</p>
+    {% for val, label in report_reasons %}
+      <button name="reason" value="{{ val }}" class="w-full text-left min-h-11 px-3 rounded-lg text-sm hover:bg-stone-100">{{ label }}</button>
+    {% endfor %}
+  </form>
+</div>
+{% endif %}

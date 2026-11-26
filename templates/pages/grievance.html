@@ -1,0 +1,18 @@
+{% extends "pages/_legal.html" %}
+{% block title %}Grievance Officer - Chaupaal{% endblock %}
+{% block legal %}
+<h1 class="font-display text-2xl font-bold">Grievance Officer (Shikayat Adhikari)</h1>
+<p>Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 ke Rule 3(2) ke anusaar, kisi bhi content ya seva ke baare mein shikayat ke liye sampark karein:</p>
+<dl class="rounded-xl bg-page p-4 space-y-2">
+  <div><dt class="text-xs text-muted">Naam</dt><dd class="font-medium">{{ officer.name }}</dd></div>
+  <div><dt class="text-xs text-muted">Email</dt><dd class="font-medium"><a class="text-accent underline" href="mailto:{{ officer.email }}">{{ officer.email }}</a></dd></div>
+  <div><dt class="text-xs text-muted">Pata</dt><dd class="font-medium">{{ officer.address }}</dd></div>
+</dl>
+<h2>Samay seema</h2>
+<ul>
+  <li>Shikayat milne ki pushti 24 ghante mein.</li>
+  <li>Shikayat ka niptara 15 din mein.</li>
+  <li>Kisi vyakti ki nijta ko nuksaan pahunchane wala ya ashleel content (Rule 3(2)(b)) 24 ghante mein hataya jayega.</li>
+</ul>
+<p>Shikayat mein content ka link, aapka naam aur sampark, aur shikayat ka kaaran likhein. Aap kisi bhi post par "Report" button se bhi shikayat kar sakte hain.</p>
+{% endblock %}

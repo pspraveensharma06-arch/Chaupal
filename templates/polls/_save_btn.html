@@ -1,0 +1,4 @@
+{% load raay %}{% if user.is_authenticated %}<button type="button" class="btn btn-ghost px-2.5 {% if poll.saved %}text-accent{% endif %}"
+  hx-post="{% url 'save_toggle' poll.id %}" hx-swap="outerHTML" aria-pressed="{{ poll.saved|yesno:'true,false' }}"
+  aria-label="{% if poll.saved %}Saved{% else %}Save karein{% endif %}" title="{% if poll.saved %}Saved{% else %}Save karein{% endif %}">
+  <span class="{% if poll.saved %}[&_svg]:fill-current{% endif %}">{% icon 'bookmark' 18 %}</span></button>{% endif %}

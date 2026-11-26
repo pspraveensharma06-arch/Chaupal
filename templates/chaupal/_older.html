@@ -1,0 +1,4 @@
+{% if messages|length == 50 %}
+  <button type="button" class="chp-older" hx-get="{% url 'chaupal_room' room.slug %}?before={{ messages.0.id }}" hx-swap="outerHTML">Purani baatein dekhein</button>
+{% endif %}
+{% for m in messages %}{% include "chaupal/_message.html" %}{% endfor %}

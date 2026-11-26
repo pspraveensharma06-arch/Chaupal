@@ -1,0 +1,10 @@
+{% load raay %}<form id="otp-box" hx-post="{% url 'otp_send' %}" hx-target="#otp-box" hx-swap="outerHTML" class="space-y-3">
+  <input type="hidden" name="next" value="{{ next }}">
+  <label class="label" for="phone">Mobile number</label>
+  <div class="flex gap-2">
+    <span class="field w-auto inline-flex items-center text-muted shrink-0">+91</span>
+    <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" required class="field" placeholder="98765 43210" value="{{ phone|default:''|slice:'3:' }}">
+  </div>
+  {% if error %}<p class="text-sm text-red-600" role="alert">{{ error }}</p>{% endif %}
+  <button class="btn btn-primary w-full min-h-12">{% icon 'phone' 18 %} OTP bhejein</button>
+</form>

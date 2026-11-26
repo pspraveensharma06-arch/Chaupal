@@ -1,0 +1,58 @@
+# Render Blueprint: one free web service + one free Postgres database.
+# Render dashboard -> New -> Blueprint -> pick this GitHub repo -> Apply.
+#
+# Demo mode notes:
+# - No Redis/Celery on the free plan: cache, live updates (WebSockets) and tasks run inside the
+#   single web process. That's why gunicorn runs with exactly 1 worker.
+# - The 8 PM Aaj Ka Sawaal publish and the 23:55 Trending inaam need Celery Beat (paid worker).
+#   Aaj Ka Sawaal is also published when someone opens the page after 8 PM.
+# - Uploaded photos/voice notes live on the instance disk and are lost on redeploy/restart.
+# - Free web services sleep after ~15 min idle; the first visit then takes ~1 minute.
+
+databases:
+  - name: chaupaal-db
+    plan: free
+    databaseName: chaupaal
+    user: chaupaal
+
+services:
+  - type: web
+    name: chaupaal
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: >-
+      python manage.py migrate --noinput &&
+      python manage.py seed &&
+      python manage.py seed_chaupal &&
+      gunicorn raay.asgi:application -k uvicorn.workers.UvicornWorker -w 1 -b 0.0.0.0:$PORT
+    healthCheckPath: /terms/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DEBUG
+        value: "0"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: chaupaal-db
+          property: connectionString
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: SECURE_SSL_REDIRECT
+        value: "1"
+      # Show-off mode: one-tap shared demo account, uploads served by Django.
+      # Turn DEMO_LOGIN off (0) before real users arrive.
+      - key: DEMO_LOGIN
+        value: "1"
+      - key: SERVE_MEDIA
+        value: "1"
+      - key: SMS_PROVIDER
+        value: console
+      - key: GRIEVANCE_OFFICER_NAME
+        value: "Naam yahan likhein"
+      - key: GRIEVANCE_OFFICER_EMAIL
+        value: "grievance@example.com"
+      - key: GRIEVANCE_OFFICER_ADDRESS
+        value: "Pata yahan likhein"

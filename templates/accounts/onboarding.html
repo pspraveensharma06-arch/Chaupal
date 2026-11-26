@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load raay %}
+{% block title %}{% if first_time %}Shuruaat{% else %}Settings{% endif %} - Chaupaal{% endblock %}
+{% block content %}
+<div class="max-w-lg mx-auto card p-6 sm:p-8">
+  <h1 class="font-display text-2xl font-bold">{% if first_time %}Bas 3 cheezein batayein{% else %}Aapki settings{% endif %}</h1>
+  <p class="text-sm text-muted mt-1">Isse hum dikha payenge ki aapke shehar aur umar ke log kya sochte hain. Aapka phone number kabhi public nahi hoga.</p>
+  <form method="post" class="mt-6 space-y-5">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div>
+      <label class="label" for="id_first_name">Aapka naam</label>
+      <input id="id_first_name" name="first_name" class="field" maxlength="60" required value="{{ form.first_name.value|default:'' }}" autocomplete="name">
+      <p class="errorlist">{{ form.first_name.errors|join:" " }}</p>
+    </div>
+    <div>
+      <label class="label" for="id_city">Aapka shehar ya zila</label>
+      <input id="id_city" name="city" list="city-list" class="field" maxlength="60" required value="{{ form.city.value|default:'' }}" placeholder="Jaise: Lucknow, Sitapur, Nashik">
+      <p class="errorlist">{{ form.city.errors|join:" " }}</p>
+    </div>
+    <fieldset>
+      <legend class="label">Aap kahan rehte hain?</legend>
+      <div class="grid grid-cols-2 gap-2">
+        {% for v, l in form.fields.area.choices %}
+          <label class="relative">
+            <input type="radio" name="area" value="{{ v }}" class="peer sr-only" {% if form.area.value == v %}checked{% endif %} required>
+            <span class="flex items-center justify-center text-center min-h-12 px-2 rounded-xl border border-line bg-white text-sm font-semibold cursor-pointer peer-checked:border-accent peer-checked:bg-accent-light peer-checked:text-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent">{{ l }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      <p class="text-xs text-muted mt-1">Isse hum dikhayenge ki gaon aur shehar ki soch mein kya farak hai.</p>
+      <p class="errorlist">{{ form.area.errors|join:" " }}</p>
+    </fieldset>
+    <fieldset>
+      <legend class="label">Umar</legend>
+      <div class="grid grid-cols-3 gap-2">
+        {% for v, l in form.fields.age_group.choices %}
+          <label class="relative">
+            <input type="radio" name="age_group" value="{{ v }}" class="peer sr-only" {% if form.age_group.value == v %}checked{% endif %} required>
+            <span class="flex items-center justify-center min-h-11 rounded-xl border border-line bg-white text-sm font-medium cursor-pointer peer-checked:border-accent peer-checked:bg-accent-light peer-checked:text-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent">{{ l }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      <p class="errorlist">{{ form.age_group.errors|join:" " }}</p>
+    </fieldset>
+    <div>
+      <label class="label" for="id_lang">Pasandida bhasha</label>
+      <select id="id_lang" name="lang" class="field">
+        {% for v, l in form.fields.lang.choices %}<option value="{{ v }}" {% if form.lang.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <p class="text-xs text-muted mt-1">Doosri bhashaon mein anuvaad jald aa raha hai.</p>
+    </div>
+    <button class="btn btn-primary w-full min-h-12">{% if first_time %}Shuru karein{% else %}Save karein{% endif %}</button>
+  </form>
+</div>
+{% endblock %}
